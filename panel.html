@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Panel Panitia — Home Alone Photobooth</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+
+    :root {
+      --velvet-deep: #0b0203;
+      --velvet-dark: #180607;
+      --velvet-mid: #310d0c;
+      --velvet-wine: #4b1512;
+      --gold-soft: #f7e2be;
+      --gold-main: #d9a85b;
+      --gold-antique: #ad762d;
+      --ivory: #fbf1e6;
+      --ivory-muted: #d8bda2;
+      --pine-start: #144d37;
+      --pine-end: #227858;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background:
+        radial-gradient(ellipse 85% 55% at 50% 6%, rgba(164, 68, 30, 0.22) 0%, rgba(72, 18, 15, 0.20) 42%, transparent 72%),
+        radial-gradient(ellipse 75% 48% at 50% 100%, rgba(232, 118, 38, 0.24) 0%, rgba(112, 28, 16, 0.16) 46%, transparent 78%),
+        radial-gradient(circle at 50% 28%, #34100e 0%, #1c0707 50%, #0b0203 100%);
+      color: var(--ivory);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      margin: 0;
+    }
+
+    /* Tekstur velvet grain & vignette noir hangat */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+      opacity: 0.045;
+      mix-blend-mode: soft-light;
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      background: radial-gradient(ellipse at 50% 45%, transparent 36%, rgba(8, 2, 2, 0.48) 80%, rgba(4, 1, 1, 0.76) 100%);
+    }
+
+    .font-cinzel { font-family: 'Cinzel', serif; }
+    .font-velvet-serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+
+    /* Kartu Velvet Noir dengan hairline foil emas */
+    .glass-card {
+      background: linear-gradient(155deg, rgba(44, 13, 13, 0.78) 0%, rgba(23, 7, 8, 0.86) 58%, rgba(15, 4, 5, 0.90) 100%);
+      border: 1px solid rgba(224, 178, 102, 0.34);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 228, 178, 0.16),
+        inset 0 0 42px rgba(145, 42, 24, 0.14),
+        0 26px 64px rgba(4, 1, 1, 0.68);
+      position: relative;
+    }
+
+    .velvet-inner-rule {
+      position: relative;
+    }
+    .velvet-inner-rule::after {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-radius: 20px;
+      border: 1px solid rgba(228, 184, 110, 0.11);
+      pointer-events: none;
+    }
+
+    .velvet-strip-frame {
+      background: linear-gradient(180deg, rgba(15, 4, 5, 0.88) 0%, rgba(28, 9, 9, 0.82) 100%);
+      border: 1.5px solid rgba(224, 178, 102, 0.46);
+      box-shadow:
+        0 20px 46px rgba(0, 0, 0, 0.70),
+        0 0 28px rgba(214, 146, 66, 0.14),
+        inset 0 1px 0 rgba(255, 234, 194, 0.22);
+    }
+
+    .gold-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(226, 178, 102, 0.58) 50%, transparent 100%);
+    }
+
+    /* Tombol Velvet Utama */
+    .btn-velvet-primary {
+      background: linear-gradient(135deg, #871c18 0%, #aa4120 54%, #c98838 100%);
+      border: 1px solid rgba(248, 214, 148, 0.38);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 236, 196, 0.36),
+        0 10px 26px rgba(8, 2, 2, 0.56),
+        0 0 20px rgba(214, 126, 48, 0.22);
+      color: #fff8ee;
+      transition: transform 0.16s ease, filter 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-velvet-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 238, 204, 0.45),
+        0 12px 28px rgba(8, 2, 2, 0.62),
+        0 0 28px rgba(232, 152, 68, 0.32);
+    }
+    .btn-velvet-primary:active:not(:disabled) { transform: scale(0.97); }
+
+    /* Tombol Pine/Emerald Velvet */
+    .btn-velvet-pine {
+      background: linear-gradient(135deg, #144d37 0%, #1d694c 58%, #27805e 100%);
+      border: 1px solid rgba(164, 234, 198, 0.30);
+      box-shadow:
+        inset 0 1px 0 rgba(215, 252, 232, 0.24),
+        0 10px 24px rgba(5, 10, 8, 0.55);
+      color: #f4fdf8;
+      transition: transform 0.16s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+    .btn-velvet-pine:hover:not(:disabled) { filter: brightness(1.09); }
+    .btn-velvet-pine:active:not(:disabled) { transform: scale(0.97); }
+
+    /* Tombol Ghost Velvet */
+    .btn-velvet-ghost {
+      background: rgba(255, 224, 178, 0.08);
+      border: 1px solid rgba(224, 178, 102, 0.32);
+      color: #f5e2c6;
+      transition: background 0.18s ease, transform 0.16s ease, border-color 0.18s ease;
+    }
+    .btn-velvet-ghost:hover:not(:disabled) {
+      background: rgba(255, 224, 178, 0.15);
+      border-color: rgba(238, 196, 124, 0.55);
+    }
+    .btn-velvet-ghost:active:not(:disabled) { transform: scale(0.97); }
+
+    /* Ambient Fireplace Glow */
+    .warm-ambient-top {
+      position: fixed;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 68vw;
+      height: 36vh;
+      background: radial-gradient(ellipse, rgba(242, 172, 88, 0.14) 0%, rgba(182, 74, 34, 0.06) 45%, transparent 74%);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .warm-glow {
+      position: fixed;
+      bottom: -95px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 82vw;
+      height: 46vh;
+      background: radial-gradient(ellipse, rgba(255, 140, 48, 0.26) 0%, rgba(178, 52, 16, 0.11) 46%, transparent 76%);
+      pointer-events: none;
+      z-index: 1;
+      animation: emberBreath 5.5s ease-in-out infinite;
+    }
+    @keyframes emberBreath {
+      0%, 100% { opacity: 0.85; transform: translateX(-50%) scale(1); }
+      50% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+    }
+
+    .brass-corner {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: rgba(232, 188, 114, 0.75);
+      pointer-events: none;
+      z-index: 15;
+    }
+    .brass-tl { top: 8px; left: 8px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 5px; }
+    .brass-tr { top: 8px; right: 8px; border-top: 2px solid; border-right: 2px solid; border-top-right-radius: 5px; }
+    .brass-bl { bottom: 8px; left: 8px; border-bottom: 2px solid; border-left: 2px solid; border-bottom-left-radius: 5px; }
+    .brass-br { bottom: 8px; right: 8px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 5px; }
+
+    .strip-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #f2d3a4;
+      background: rgba(217, 168, 91, 0.12);
+      border: 1px solid rgba(217, 168, 91, 0.34);
+    }
+
+    /* Editorial Marquee Ticker (UI 5) */
+    .noir-marquee-bar {
+      width: 100%;
+      overflow: hidden;
+      background: rgba(18, 5, 6, 0.82);
+      border-top: 1px solid rgba(224, 178, 102, 0.24);
+      border-bottom: 1px solid rgba(224, 178, 102, 0.24);
+      white-space: nowrap;
+      user-select: none;
+    }
+    .noir-marquee-track {
+      display: inline-flex;
+      gap: 2.2rem;
+      padding: 7px 0;
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(242, 208, 148, 0.84);
+      animation: marqueeScroll 28s linear infinite;
+    }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+
+    .velvet-stat-tile {
+      background: linear-gradient(150deg, rgba(20, 6, 7, 0.76), rgba(34, 11, 11, 0.64));
+      border: 1px solid rgba(224, 178, 102, 0.20);
+      box-shadow: inset 0 1px 0 rgba(255, 224, 178, 0.08);
+    }
+  </style>
+</head>
+<body class="pb-10">
+
+  <!-- Cahaya Ambience Remang Hangat -->
+  <div class="warm-ambient-top" aria-hidden="true"></div>
+  <div class="warm-glow" aria-hidden="true"></div>
+
+  <!-- EDITORIAL MARQUEE BAR (UI 5) -->
+<div class="relative z-10 noir-marquee-bar mb-4">
+  <div class="noir-marquee-track">
+    <div class="noir-marquee-group">
+      <span>✦ PANEL KENDALI PANITIA LUAR BOOTH</span>
+      <span>✦ HOME ALONE PHOTOBOOTH • @REMAJARAHA</span>
+      <span>✦ CHANNEL: REMAJARAHA-MAIN</span>
+      <span>✦ LIVE MONITOR &amp; STASIUN SCAN QR</span>
+      <span>✦ PANEL KENDALI PANITIA LUAR BOOTH</span>
+      <span>✦ HOME ALONE PHOTOBOOTH • @REMAJARAHA</span>
+      <span>✦ CHANNEL: REMAJARAHA-MAIN</span>
+      <span>✦ LIVE MONITOR &amp; STASIUN SCAN QR</span>
+    </div>
+    <div class="noir-marquee-group" aria-hidden="true">
+      <span>✦ PANEL KENDALI PANITIA LUAR BOOTH</span>
+      <span>✦ HOME ALONE PHOTOBOOTH • @REMAJARAHA</span>
+      <span>✦ CHANNEL: REMAJARAHA-MAIN</span>
+      <span>✦ LIVE MONITOR &amp; STASIUN SCAN QR</span>
+      <span>✦ PANEL KENDALI PANITIA LUAR BOOTH</span>
+      <span>✦ HOME ALONE PHOTOBOOTH • @REMAJARAHA</span>
+      <span>✦ CHANNEL: REMAJARAHA-MAIN</span>
+      <span>✦ LIVE MONITOR &amp; STASIUN SCAN QR</span>
+    </div>
+  </div>
+</div>
+
+  <div class="relative z-10 max-w-6xl mx-auto px-4 md:px-6 flex flex-col gap-5">
+    <!-- EDITORIAL MASTHEAD HEADER -->
+    <header class="glass-card velvet-inner-rule rounded-[28px] p-5 md:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="strip-badge">Editorial Control Desk</span>
+          <span class="text-xs font-velvet-serif italic text-[#e8c387]">Unwrapped • @remajaraha</span>
+        </div>
+        <h1 class="font-cinzel text-2xl md:text-3xl font-black text-[#faebd2] tracking-wide">Home Alone Photobooth</h1>
+        <p class="text-[11px] text-[#e2c29d]/75 mt-1">
+          Channel: <b class="text-[#f4d498]">remajaraha-main</b> • Hitung Mundur: <b>5 dtk</b> • Batas Sesi: <b>10 mnt</b> • Auto-Reset QR: <b>maks. 2 mnt (ikut sisa sesi)</b>
+        </p>
+      </div>
+
+      <div class="px-4 py-2 rounded-full bg-[#170506]/85 border border-[#d9a85b]/42 flex items-center gap-2.5 text-xs font-semibold text-[#f5e3c6] shadow-lg">
+        <span id="panel-conn-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+        <span id="panel-conn-text">Menghubungkan...</span>
+      </div>
+    </header>
+
+    <!-- BANNER PERSETUJUAN TAMU -->
+    <div id="approval-banner" class="hidden glass-card rounded-[26px] p-5 border-2 border-[#e6b868] bg-[#662c12]/48 shadow-[0_18px_46px_rgba(0,0,0,0.65),0_0_32px_rgba(232,162,72,0.26)] flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="text-center sm:text-left">
+        <p class="text-xs uppercase tracking-[0.2em] text-[#f8d78e] font-bold mb-0.5 animate-pulse">🔔 Menunggu Persetujuan Panitia</p>
+        <p id="approval-banner-text" class="text-sm md:text-base font-semibold text-[#fff3e2]">Tamu di dalam booth meminta izin memulai sesi foto!</p>
+      </div>
+      <div class="flex items-center gap-2.5 w-full sm:w-auto">
+        <button
+          id="btn-banner-approve"
+          type="button"
+          class="flex-1 sm:flex-none px-7 py-3 rounded-2xl btn-velvet-pine font-bold text-sm"
+        >
+          Approve / Izinkan
+        </button>
+        <button
+          id="btn-banner-reject"
+          type="button"
+          class="px-5 py-3 rounded-2xl bg-[#611616]/85 hover:bg-[#7a1e1e] border border-[#e08174]/45 font-bold text-sm text-[#fde3de] transition active:scale-95"
+        >
+          Tolak
+        </button>
+      </div>
+    </div>
+
+    <!-- GRID UTAMA EDITORIAL -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- KOLOM KIRI: STATUS BOOTH + LIVE HASIL FOTO SEMENTARA -->
+      <section class="lg:col-span-5 flex flex-col gap-5">
+
+        <!-- KARTU 1: STATUS BOOTH DALAM -->
+        <div class="glass-card velvet-inner-rule rounded-[28px] p-5">
+          <div class="flex items-center justify-between mb-3.5 pb-2.5 border-b border-[#d9a85b]/20">
+            <div>
+              <span class="text-[9px] uppercase tracking-[0.22em] text-[#e3be84]/80 block">Live Telemetry</span>
+              <h2 class="font-cinzel text-base font-bold text-[#f9e7c5]">Status Booth Dalam</h2>
+            </div>
+            <span class="font-velvet-serif italic text-sm text-[#e3be84]/90">Realtime</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-4 text-xs">
+            <div class="velvet-stat-tile rounded-2xl p-3">
+              <span class="block text-[10px] uppercase tracking-[0.18em] text-[#dec09c]/70 mb-1">Layar Aktif</span>
+              <span id="stat-screen" class="font-bold text-sm text-[#faebd2]">Menunggu...</span>
+            </div>
+            <div class="velvet-stat-tile rounded-2xl p-3">
+              <span id="stat-timer-label" class="block text-[10px] uppercase tracking-[0.18em] text-[#dec09c]/70 mb-1">Sisa Timer</span>
+              <span id="stat-timer" class="font-bold text-sm text-[#f4cd7f] tabular-nums">-</span>
+            </div>
+            <div class="velvet-stat-tile rounded-2xl p-3">
+              <span class="block text-[10px] uppercase tracking-[0.18em] text-[#dec09c]/70 mb-1">Frame Dipilih</span>
+              <span id="stat-frame" class="font-bold text-sm text-[#faebd2] truncate block">-</span>
+            </div>
+            <div class="velvet-stat-tile rounded-2xl p-3">
+              <span class="block text-[10px] uppercase tracking-[0.18em] text-[#dec09c]/70 mb-1">Progres Foto</span>
+              <span id="stat-shots" class="font-bold text-sm text-[#89deb3]">0 / 4</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs velvet-stat-tile rounded-xl px-3.5 py-2.5 mb-3">
+            <span class="text-[#e8d2b9]/80">Antrean Upload Latar Belakang</span>
+            <span id="stat-queue" class="font-bold text-[#f4cd7f]">0 sesi</span>
+          </div>
+
+          <p id="stat-error" class="hidden text-xs text-[#fbd5ce] bg-[#591515]/65 border border-[#db7466]/45 rounded-xl px-3 py-2 mb-3 break-words"></p>
+
+          <button
+            id="btn-cmd-finish"
+            type="button"
+            disabled
+            class="w-full py-3.5 rounded-2xl btn-velvet-pine font-bold text-sm disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            Selesaikan Sesi
+          </button>
+          <p id="finish-btn-hint" class="text-[11px] text-[#e0c09c]/65 mt-2.5">
+            Aktif saat tamu berada di kamera dan sudah mengambil minimal 1 foto.
+          </p>
+
+          <!-- Pilihan Kamera DSLR Opsional -->
+          <details class="mt-4 velvet-stat-tile rounded-2xl p-3 text-xs">
+            <summary class="cursor-pointer font-semibold text-[#efd19e] select-none">
+              Kamera MacBook / DSLR (Opsional)
+            </summary>
+            <div class="mt-3 flex flex-col gap-2.5">
+              <p id="panel-cam-active" class="text-[11px] text-[#e5cba8]/75">Aktif: Auto</p>
+              <div class="flex gap-2">
+                <select id="panel-cam-select" class="flex-1 rounded-xl bg-[#160506]/90 border border-[#d9a85b]/38 px-2.5 py-2 text-[#faebd2] text-xs">
+                  <option value="">Kamera Default (Auto)</option>
+                </select>
+                <button id="btn-panel-cam-refresh" type="button" class="px-3 py-2 rounded-xl btn-velvet-ghost font-semibold shrink-0">
+                  Refresh
+                </button>
+              </div>
+              <label class="flex items-center gap-2 cursor-pointer text-[#f3e1c7]">
+                <input id="panel-cam-mirror" type="checkbox" checked class="accent-[#d9a85b] w-4 h-4" />
+                <span>Mirror kamera (seperti cermin)</span>
+              </label>
+            </div>
+          </details>
+        </div>
+
+        <!-- KARTU 2 (BARU): LIVE PREVIEW HASIL FOTO YANG SEDANG BERLANGSUNG -->
+        <div class="glass-card velvet-inner-rule rounded-[28px] p-5">
+          <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-[#d9a85b]/20">
+            <div>
+              <span class="text-[9px] uppercase tracking-[0.22em] text-[#e3be84]/80 block">Live Booth Feed</span>
+              <h2 class="font-cinzel text-base font-bold text-[#f9e7c5]">Hasil Foto Berlangsung</h2>
+            </div>
+            <span id="live-preview-badge" class="px-2.5 py-1 rounded-full bg-[#1a0708]/80 border border-[#d9a85b]/30 text-[10px] font-bold text-[#e8c387]">
+              Standby
+            </span>
+          </div>
+
+          <div id="live-preview-empty" class="py-7 px-4 rounded-2xl border border-dashed border-[#d9a85b]/28 bg-[#140506]/55 text-center text-xs text-[#e5cba8]/70">
+            Preview hasil foto sementara tamu akan muncul langsung di sini setiap kali kamera menjepret.
+          </div>
+
+          <div id="live-preview-content" class="hidden flex items-center gap-3.5">
+            <!-- Mini Strip Sementara -->
+            <div class="shrink-0 p-1 rounded-xl velvet-strip-frame">
+              <canvas id="panel-live-strip-canvas" width="240" height="360" class="w-24 sm:w-28 aspect-[2/3] rounded-lg bg-[#100405] block"></canvas>
+            </div>
+
+            <!-- Grid 4 Pose Sementara -->
+            <div class="flex-1 min-w-0">
+              <p id="live-preview-caption" class="text-[11px] text-[#e8c387] font-semibold mb-2">Frame: - • 0/4 Pose</p>
+              <div id="panel-live-photos-grid" class="grid grid-cols-2 gap-2"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- KOLOM KANAN: STASIUN SCAN QR TAMU LUAR BOOTH -->
+      <section class="lg:col-span-7 glass-card velvet-inner-rule rounded-[28px] p-5 md:p-7 flex flex-col items-center text-center">
+        <span class="strip-badge mb-2">Outside Kiosk Station</span>
+        <h2 class="font-cinzel text-xl md:text-2xl font-bold text-[#f9e7c5] mb-1">Stasiun Scan QR (Luar Booth)</h2>
+        <p class="font-velvet-serif italic text-base text-[#e3c089]/85 mb-5">
+          Tamu dapat langsung scan QR di tablet ini sambil grup berikutnya masuk ke booth.
+        </p>
+
+        <div id="active-qr-empty" class="w-full py-14 px-4 rounded-2xl border border-dashed border-[#d9a85b]/35 bg-[#180607]/55 text-sm text-[#e7c79b]/75">
+          Belum ada sesi selesai yang dipilih.<br/>
+          <span class="text-xs text-[#dec0a2]/55">QR otomatis muncul di sini begitu sesi di dalam booth selesai.</span>
+        </div>
+
+        <div id="active-qr-card" class="hidden w-full flex flex-col items-center">
+          <div class="w-60 h-60 sm:w-64 sm:h-64 bg-[#fdf8f0] rounded-[24px] p-3.5 shadow-[0_20px_48px_rgba(0,0,0,0.65)] border-[3px] border-[#d9a85b]/65 mb-4 flex items-center justify-center">
+            <img id="qr-img" alt="QR Sesi" class="w-full h-full rounded-xl" />
+          </div>
+
+          <p id="qr-session-id" class="font-cinzel font-bold text-lg text-[#f6d9a2] tracking-wide">SESI-</p>
+          <p id="qr-meta" class="text-xs text-[#e5cfb7]/75 mb-4">-</p>
+
+          <div class="flex flex-wrap items-center justify-center gap-2 mb-4 text-xs font-semibold">
+            <span id="chip-strip" class="px-3 py-1.5 rounded-full bg-[#1a0708]/75 border border-[#d9a85b]/25">Strip PNG: ⏳</span>
+            <span id="chip-photos" class="px-3 py-1.5 rounded-full bg-[#1a0708]/75 border border-[#d9a85b]/25">Foto PNG: 0/4</span>
+            <span id="chip-video" class="px-3 py-1.5 rounded-full bg-[#1a0708]/75 border border-[#d9a85b]/25">Video MP4: ⏳</span>
+          </div>
+
+          <p id="qr-error-box" class="hidden w-full text-xs text-[#fbd5ce] bg-[#591515]/65 border border-[#db7466]/45 rounded-xl px-3 py-2 mb-4 break-words"></p>
+
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <a
+              id="btn-open-hasil"
+              href="#"
+              target="_blank"
+              class="px-5 py-2.5 rounded-2xl btn-velvet-primary text-xs font-bold"
+            >
+              Buka Halaman Hasil
+            </a>
+            <button
+              id="btn-copy-link"
+              type="button"
+              class="px-5 py-2.5 rounded-2xl btn-velvet-ghost text-xs font-semibold"
+            >
+              Salin Link
+            </button>
+            <button
+              id="btn-clear-qr"
+              type="button"
+              class="px-4 py-2.5 rounded-2xl bg-[#180607]/65 hover:bg-[#2b0b0d]/85 border border-[#d9a85b]/20 text-xs text-[#e4c69c]/80 transition"
+            >
+              Tutup QR
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIWAYAT SESI TERBARU (UNTUK SCAN ULANG) -->
+    <section class="glass-card velvet-inner-rule rounded-[28px] p-5 md:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#d9a85b]/20">
+        <div>
+          <span class="text-[9px] uppercase tracking-[0.22em] text-[#e3be84]/80 block">Session Archive</span>
+          <h2 class="font-cinzel text-base md:text-lg font-bold text-[#f9e7c5]">
+            Riwayat Sesi Terbaru <span id="history-count" class="text-xs font-sans font-normal text-[#e3bf86]/80">(0)</span>
+          </h2>
+          <p class="text-[11px] text-[#e5cfb7]/70">Ketuk salah satu sesi untuk menampilkan ulang QR-nya di atas.</p>
+        </div>
+        <button id="btn-clear-history" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#5e1717]/65 hover:bg-[#781f1f]/80 border border-[#d9776b]/35 text-[11px] font-semibold text-[#fae0db] transition">
+          Hapus Riwayat Lokal
+        </button>
+      </div>
+      <div id="history-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+  </div>
+
+  <!-- TOAST -->
+  <div id="panel-toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#d49c48] to-[#ebc77d] text-[#1c0707] text-xs font-bold shadow-[0_12px_30px_rgba(0,0,0,0.6)]"></div>
+
+  <script>
+    // Konfigurasi default permanen (TIDAK DIUBAH)
+    const CHANNEL_ID = "remajaraha-main";
+    const SUPABASE_URL = "https://rwwviemsurxczrdpmpcu.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_mfZP6GH5ORMd2ecTaWpQKA_F2lP9Q9Q";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const PANEL_HISTORY_KEY = "homealone_panel_history_v1";
+
+    let realtimeChannel = null;
+    let channelReady = false;
+    let lastBoothHeartbeat = 0;
+    let activeSessionId = null;
+    let lastNotifiedRequestTs = 0;
+    let displayedTimerSec = 0;
+    let activeBoothScreen = "login";
+
+    const SCREEN_LABELS = {
+      login: "Kosong (Siap Tamu)",
+      cover: "Memilih Frame",
+      camera: "Sedang Di Kamera",
+      finish: "Layar Selesai / QR"
+    };
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("panel-toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    function formatTime(sec) {
+      if (!sec || sec <= 0) return "-";
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function formatClock(ts) {
+      if (!ts) return "-";
+      const d = new Date(ts);
+      return d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function setApprovalBannerVisible(visible, reqTs) {
+      const banner = document.getElementById("approval-banner");
+      const text = document.getElementById("approval-banner-text");
+      if (visible) {
+        banner.classList.remove("hidden");
+        text.textContent = reqTs
+          ? `Tamu menekan "Minta Izin Mulai Foto" pukul ${formatClock(reqTs)}.`
+          : "Tamu di dalam booth meminta izin memulai sesi foto!";
+      } else {
+        banner.classList.add("hidden");
+      }
+    }
+
+    function updateFinishButtonState(payload) {
+      const btn = document.getElementById("btn-cmd-finish");
+      const hint = document.getElementById("finish-btn-hint");
+      const ready = Boolean(payload && payload.screen === "camera" && (payload.shots || 0) > 0 && !payload.isCapturing);
+      btn.disabled = !ready;
+      if (ready) {
+        hint.textContent = `${payload.shots} foto tersimpan. Tekan untuk segera menyelesaikan sesi & mengirim QR.`;
+      } else if (payload && payload.screen === "camera" && payload.isCapturing) {
+        hint.textContent = "Sedang menghitung mundur / memotret...";
+      } else {
+        hint.textContent = "Aktif saat tamu berada di kamera dan sudah mengambil minimal 1 foto.";
+      }
+    }
+
+    // =========================================================================
+    // LIVE PREVIEW FOTO YANG SEDANG BERLANGSUNG DI BOOTH
+    // =========================================================================
+    function loadPanelImage(src) {
+      return new Promise((res) => {
+        if (!src) return res(null);
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = () => res(null);
+        img.src = src;
+      });
+    }
+
+    function drawPanelCover(ctx, media, x, y, w, h) {
+      const mw = media.width;
+      const mh = media.height;
+      if (!mw || !mh) return;
+      const mr = mw / mh;
+      const r = w / h;
+      let sx = 0, sy = 0, sw = mw, sh = mh;
+      if (mr > r) {
+        sw = mh * r;
+        sx = (mw - sw) / 2;
+      } else {
+        sh = mw / r;
+        sy = (mh - sh) / 2;
+      }
+      ctx.drawImage(media, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    let liveStripRenderSeq = 0;
+    async function renderPanelLivePreview(payload) {
+      const emptyEl = document.getElementById("live-preview-empty");
+      const contentEl = document.getElementById("live-preview-content");
+      const badgeEl = document.getElementById("live-preview-badge");
+      const captionEl = document.getElementById("live-preview-caption");
+      const gridEl = document.getElementById("panel-live-photos-grid");
+      const canvas = document.getElementById("panel-live-strip-canvas");
+
+      const thumbs = (payload && Array.isArray(payload.thumbs)) ? payload.thumbs : [];
+      const screen = (payload && payload.screen) || "login";
+      const cover = (payload && payload.cover) || {
+        name: "Classic Red", bg: "#5c0f0e", border: "#d9a05b", text: "#fde68a", label: "HOME ALONE • @REMAJARAHA", overlay: ""
+      };
+
+      if (screen === "login" && thumbs.length === 0) {
+        emptyEl.classList.remove("hidden");
+        contentEl.classList.add("hidden");
+        badgeEl.textContent = "Standby";
+        badgeEl.className = "px-2.5 py-1 rounded-full bg-[#1a0708]/80 border border-[#d9a85b]/30 text-[10px] font-bold text-[#e8c387]";
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      contentEl.classList.remove("hidden");
+      badgeEl.textContent = thumbs.length > 0 ? `Live • ${thumbs.length}/4` : "Memilih Frame";
+      badgeEl.className = "px-2.5 py-1 rounded-full bg-[#154a35]/75 border border-[#67c496]/45 text-[10px] font-bold text-[#c8f3dc]";
+      captionEl.textContent = `Frame: ${cover.name || "-"} • ${thumbs.length}/4 Pose`;
+
+      // Render 4 slot thumbnail grid
+      gridEl.innerHTML = "";
+      for (let i = 0; i < 4; i++) {
+        const cell = document.createElement("div");
+        cell.className = `relative aspect-[3/2] rounded-xl overflow-hidden border flex items-center justify-center ${
+          thumbs[i]
+            ? "border-[#e4b362]/70 bg-[#0d0304]"
+            : "border-dashed border-[#d9a85b]/25 bg-[#120405]/65"
+        }`;
+        if (thumbs[i]) {
+          cell.innerHTML = `
+            <img src="${thumbs[i]}" alt="Pose ${i + 1}" class="w-full h-full object-cover" />
+            <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-[9px] font-bold text-[#f6d99c]">0${i + 1}</span>
+          `;
+        } else {
+          cell.innerHTML = `<span class="text-[10px] font-cinzel text-[#d9b88e]/45">0${i + 1}</span>`;
+        }
+        gridEl.appendChild(cell);
+      }
+
+      // Render mini photostrip canvas (proporsi identik dengan index.html)
+      const mySeq = ++liveStripRenderSeq;
+      const w = canvas.width;
+      const h = canvas.height;
+      const ctx = canvas.getContext("2d");
+
+      const imgs = await Promise.all([0, 1, 2, 3].map(i => loadPanelImage(thumbs[i])));
+      const ovImg = cover.overlay ? await loadPanelImage(cover.overlay) : null;
+      if (mySeq !== liveStripRenderSeq) return;
+
+      const borderW = Math.max(2, w * 0.012);
+      ctx.fillStyle = cover.bg || "#5c0f0e";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = cover.border || "#d9a05b";
+      ctx.lineWidth = borderW;
+      ctx.strokeRect(borderW / 2, borderW / 2, w - borderW, h - borderW);
+
+      const col1X = w * 0.092;
+      const col2X = w * 0.592;
+      const colW = w * 0.322;
+      const topY = h * 0.082;
+      const boxH = h * 0.198;
+      const rowGap = h * 0.014;
+
+      [0, 1, 2, 3].forEach((i) => {
+        const y = topY + i * (boxH + rowGap);
+        ctx.fillStyle = "rgba(0,0,0,0.38)";
+        ctx.fillRect(col1X, y, colW, boxH);
+        ctx.fillRect(col2X, y, colW, boxH);
+        if (imgs[i]) {
+          drawPanelCover(ctx, imgs[i], col1X, y, colW, boxH);
+          drawPanelCover(ctx, imgs[i], col2X, y, colW, boxH);
+        }
+      });
+
+      if (ovImg) {
+        ctx.drawImage(ovImg, 0, 0, w, h);
+      } else if (!cover.overlay) {
+        ctx.fillStyle = cover.text || "#fde68a";
+        ctx.font = `800 ${Math.round(w * 0.028)}px Cinzel, serif`;
+        ctx.textAlign = "center";
+        ctx.fillText(cover.label || "HOME ALONE", w * 0.27, h - h * 0.042);
+        ctx.fillText(cover.label || "HOME ALONE", w * 0.73, h - h * 0.042);
+      }
+    }
+
+    // =========================================================================
+    // RIWAYAT & QR
+    // =========================================================================
+    function loadHistory() {
+      try { return JSON.parse(localStorage.getItem(PANEL_HISTORY_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function saveHistory(list) {
+      localStorage.setItem(PANEL_HISTORY_KEY, JSON.stringify(list.slice(0, 30)));
+    }
+
+    function upsertSession(meta) {
+      if (!meta || !meta.sessionId) return;
+      const list = loadHistory();
+      const idx = list.findIndex(x => x.sessionId === meta.sessionId);
+      if (idx >= 0) {
+        if (list[idx].allDone && !meta.allDone) return;
+        list[idx] = { ...list[idx], ...meta };
+      } else {
+        list.unshift(meta);
+      }
+      list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      saveHistory(list);
+      renderHistory();
+      if (activeSessionId === meta.sessionId) {
+        renderActiveQR(list.find(x => x.sessionId === meta.sessionId));
+      }
+    }
+
+    function setChip(el, label, ok, hasError) {
+      el.textContent = label;
+      if (ok) {
+        el.className = "px-3 py-1.5 rounded-full bg-[#154a35]/70 border border-[#67c496]/45 text-[#c8f3dc]";
+      } else if (hasError) {
+        el.className = "px-3 py-1.5 rounded-full bg-[#5e1717]/75 border border-[#dc786b]/50 text-[#fbd5ce]";
+      } else {
+        el.className = "px-3 py-1.5 rounded-full bg-[#1a0708]/75 border border-[#d9a85b]/38 text-[#f5dec0]";
+      }
+    }
+
+    function renderActiveQR(session) {
+      const emptyBox = document.getElementById("active-qr-empty");
+      const card = document.getElementById("active-qr-card");
+      if (!session) {
+        activeSessionId = null;
+        emptyBox.classList.remove("hidden");
+        card.classList.add("hidden");
+        return;
+      }
+
+      activeSessionId = session.sessionId;
+      emptyBox.classList.add("hidden");
+      card.classList.remove("hidden");
+
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(session.urlHasil)}`;
+      const qrImg = document.getElementById("qr-img");
+      if (qrImg.dataset.src !== qrUrl) {
+        qrImg.src = qrUrl;
+        qrImg.dataset.src = qrUrl;
+      }
+
+      document.getElementById("qr-session-id").textContent = session.sessionId;
+      document.getElementById("qr-meta").textContent = `${session.coverName || "Frame"} • ${formatClock(session.createdAt)}`;
+
+      const totalP = session.totalPhotos || 4;
+      const doneP = session.photosUploaded || 0;
+      const hasErr = Boolean(session.error);
+
+      setChip(document.getElementById("chip-strip"), `Strip PNG: ${session.stripDone ? "Siap ✅" : (hasErr ? "Cek Error" : "Upload...")}`, session.stripDone, hasErr && !session.stripDone);
+      setChip(document.getElementById("chip-photos"), `Foto PNG: ${doneP}/${totalP}${doneP === totalP ? " ✅" : ""}`, doneP === totalP, hasErr && doneP < totalP);
+      setChip(document.getElementById("chip-video"), `Video MP4: ${session.videoDone ? "Siap ✅" : (hasErr ? "Cek Error" : "Proses...")}`, session.videoDone, hasErr && !session.videoDone);
+
+      const errBox = document.getElementById("qr-error-box");
+      if (session.error) {
+        errBox.textContent = "Error: " + session.error;
+        errBox.classList.remove("hidden");
+      } else {
+        errBox.classList.add("hidden");
+      }
+
+      document.getElementById("btn-open-hasil").href = session.urlHasil;
+      document.getElementById("btn-copy-link").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(session.urlHasil);
+          showToast("Link hasil disalin!");
+        } catch {
+          showToast("Gagal menyalin otomatis. Gunakan tombol Buka Hasil.");
+        }
+      };
+    }
+
+    function renderHistory() {
+      const list = loadHistory();
+      document.getElementById("history-count").textContent = `(${list.length})`;
+      const container = document.getElementById("history-list");
+      if (list.length === 0) {
+        container.innerHTML = `<p class="col-span-full text-xs text-[#e0c09c]/55 text-center py-4">Belum ada riwayat sesi.</p>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      list.forEach((s) => {
+        const isSelected = activeSessionId === s.sessionId;
+        const totalP = s.totalPhotos || 4;
+        const badgeHtml = s.allDone
+          ? `<span class="px-2 py-0.5 rounded-full bg-[#154a35]/80 text-[#c6f2da] text-[10px] font-bold">Lengkap ✅</span>`
+          : (s.error
+              ? `<span class="px-2 py-0.5 rounded-full bg-[#661919]/80 text-[#fad3cc] text-[10px] font-bold">Error</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-[#6e3a16]/75 text-[#f7dca8] text-[10px] font-bold">Upload ${s.photosUploaded || 0}/${totalP}</span>`);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `text-left rounded-2xl p-3.5 border transition active:scale-[0.98] ${
+          isSelected
+            ? "bg-[#6b2d1b]/45 border-[#e4b362] shadow-[0_8px_22px_rgba(0,0,0,0.4)]"
+            : "velvet-stat-tile hover:border-[#d9a85b]/50"
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-bold text-xs text-[#faebd2] truncate">${escapeHtml(s.sessionId)}</span>
+            ${badgeHtml}
+          </div>
+          <p class="text-[11px] text-[#e4cbb2]/70">${escapeHtml(s.coverName || "Frame")} • ${formatClock(s.createdAt)}</p>
+        `;
+        btn.onclick = () => {
+          renderActiveQR(s);
+          renderHistory();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // KONEKSI REALTIME SUPABASE
+    // =========================================================================
+    function updateBoothOnlineUI() {
+      const dot = document.getElementById("panel-conn-dot");
+      const text = document.getElementById("panel-conn-text");
+      const alive = lastBoothHeartbeat > 0 && (Date.now() - lastBoothHeartbeat) < 12000;
+      if (alive) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-[#44cc8f] animate-pulse shadow-[0_0_8px_rgba(68,204,143,0.7)]";
+        text.textContent = "Booth Online";
+      } else if (channelReady) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-[#e6b35c]";
+        text.textContent = "Menunggu MacBook...";
+      } else {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-[#d45f55]";
+        text.textContent = "Offline";
+      }
+    }
+
+    function sendPing() {
+      if (!realtimeChannel || !channelReady) return;
+      realtimeChannel.send({ type: "broadcast", event: "panel_ping", payload: { ts: Date.now() } }).catch(() => {});
+    }
+
+    function sendCommand(command, extra = {}, toastMsg = "Perintah terkirim ke booth!") {
+      if (!realtimeChannel || !channelReady) {
+        showToast("Belum terhubung ke channel Supabase.");
+        return;
+      }
+      realtimeChannel.send({
+        type: "broadcast",
+        event: "panel_command",
+        payload: { command, ts: Date.now(), ...extra }
+      }).then(() => {
+        if (toastMsg) showToast(toastMsg);
+      }).catch(() => {
+        showToast("Gagal mengirim perintah.");
+      });
+    }
+
+    function connectPanelChannel() {
+      const chName = `photobooth-${CHANNEL_ID}`;
+      realtimeChannel = supabaseClient.channel(chName, {
+        config: { broadcast: { self: false, ack: false } }
+      });
+
+      realtimeChannel
+        .on("broadcast", { event: "booth_status" }, ({ payload }) => {
+          if (!payload) return;
+          lastBoothHeartbeat = Date.now();
+          updateBoothOnlineUI();
+
+          activeBoothScreen = payload.screen || "login";
+          displayedTimerSec = Math.max(0, Number(payload.remainingSeconds) || 0);
+
+          const screenLabel = SCREEN_LABELS[payload.screen] || payload.screen || "-";
+          document.getElementById("stat-screen").textContent = payload.approvalPending
+            ? "Menunggu Approve!"
+            : (payload.isCapturing ? `${screenLabel} (Memotret)` : screenLabel);
+          document.getElementById("stat-frame").textContent = payload.frameName || "-";
+          document.getElementById("stat-shots").textContent = `${payload.shots || 0} / 4`;
+          document.getElementById("stat-timer-label").textContent =
+            payload.screen === "finish" ? "Auto-Reset QR" : "Sisa Timer";
+          document.getElementById("stat-timer").textContent = formatTime(displayedTimerSec);
+          document.getElementById("stat-queue").textContent = `${payload.activeBgJobs || 0} sesi`;
+
+          setApprovalBannerVisible(Boolean(payload.approvalPending), payload.approvalRequestedAt);
+          updateFinishButtonState(payload);
+
+          if (payload.cameraLabel) {
+            const resSuffix = payload.cameraRes ? ` (${payload.cameraRes})` : "";
+            document.getElementById("panel-cam-active").textContent = `Aktif: ${payload.cameraLabel}${resSuffix}`;
+          }
+          if (typeof payload.mirrorMode === "boolean") {
+            document.getElementById("panel-cam-mirror").checked = payload.mirrorMode;
+          }
+
+          const errEl = document.getElementById("stat-error");
+          if (payload.lastError) {
+            errEl.textContent = "Catatan terakhir: " + payload.lastError;
+            errEl.classList.remove("hidden");
+          } else {
+            errEl.classList.add("hidden");
+          }
+        })
+        .on("broadcast", { event: "booth_preview_sync" }, ({ payload }) => {
+          renderPanelLivePreview(payload);
+        })
+        .on("broadcast", { event: "guest_request" }, ({ payload }) => {
+          const ts = (payload && payload.ts) || Date.now();
+          setApprovalBannerVisible(true, ts);
+          if (ts !== lastNotifiedRequestTs) {
+            lastNotifiedRequestTs = ts;
+            showToast("🔔 Tamu meminta izin mulai foto!");
+            try { navigator.vibrate && navigator.vibrate([150, 80, 150]); } catch (e) {}
+          }
+        })
+        .on("broadcast", { event: "cameras_list" }, ({ payload }) => {
+          if (!payload || !Array.isArray(payload.cameras)) return;
+          const sel = document.getElementById("panel-cam-select");
+          sel.innerHTML = `<option value="">Kamera Default (Auto)</option>`;
+          payload.cameras.forEach(c => {
+            const opt = document.createElement("option");
+            opt.value = c.deviceId;
+            opt.textContent = c.label;
+            sel.appendChild(opt);
+          });
+          sel.value = payload.selectedCameraId || "";
+          if (typeof payload.mirrorMode === "boolean") {
+            document.getElementById("panel-cam-mirror").checked = payload.mirrorMode;
+          }
+        })
+        .on("broadcast", { event: "session_created" }, ({ payload }) => {
+          if (!payload) return;
+          upsertSession(payload);
+          renderActiveQR(payload);
+          renderHistory();
+          showToast(`QR baru siap: ${payload.sessionId}`);
+        })
+        .on("broadcast", { event: "session_progress" }, ({ payload }) => {
+          if (!payload) return;
+          upsertSession(payload);
+        })
+        .on("broadcast", { event: "session_history_sync" }, ({ payload }) => {
+          if (!payload || !Array.isArray(payload.items)) return;
+          payload.items.forEach(item => upsertSession(item));
+          if (!activeSessionId && payload.items.length > 0) {
+            renderActiveQR(payload.items[0]);
+            renderHistory();
+          }
+        })
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") {
+            channelReady = true;
+            updateBoothOnlineUI();
+            sendPing();
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            channelReady = false;
+            updateBoothOnlineUI();
+          }
+        });
+    }
+
+    setInterval(() => {
+      if (activeBoothScreen !== "login" && displayedTimerSec > 0) {
+        displayedTimerSec--;
+        document.getElementById("stat-timer").textContent = formatTime(displayedTimerSec);
+      }
+    }, 1000);
+
+    setInterval(() => {
+      updateBoothOnlineUI();
+      if (Date.now() - lastBoothHeartbeat >= 10000) sendPing();
+    }, 5000);
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    document.getElementById("btn-banner-approve").onclick = () => {
+      setApprovalBannerVisible(false);
+      sendCommand("approve_session", {}, "Sesi disetujui! Booth terbuka.");
+    };
+
+    document.getElementById("btn-banner-reject").onclick = () => {
+      setApprovalBannerVisible(false);
+      sendCommand("reject_session", {}, "Permintaan sesi ditolak.");
+    };
+
+    document.getElementById("btn-cmd-finish").onclick = () => {
+      sendCommand("finish_now", {}, "Perintah selesaikan sesi dikirim!");
+    };
+
+    document.getElementById("btn-panel-cam-refresh").onclick = () => sendCommand("refresh_cameras", {}, "Meminta daftar kamera MacBook...");
+    document.getElementById("panel-cam-select").onchange = (e) => sendCommand("set_camera", { deviceId: e.target.value }, "Kamera booth diperbarui!");
+    document.getElementById("panel-cam-mirror").onchange = (e) => sendCommand("set_mirror", { mirror: e.target.checked }, "Mode mirror diperbarui!");
+
+    document.getElementById("btn-clear-qr").onclick = () => {
+      renderActiveQR(null);
+      renderHistory();
+    };
+
+    let clearHistConfirm = false;
+    let clearHistTimer = null;
+    document.getElementById("btn-clear-history").onclick = (e) => {
+      const btn = e.currentTarget;
+      if (!clearHistConfirm) {
+        clearHistConfirm = true;
+        btn.textContent = "Ketuk Lagi utk Hapus";
+        clearHistTimer = setTimeout(() => {
+          clearHistConfirm = false;
+          btn.textContent = "Hapus Riwayat Lokal";
+        }, 4000);
+        return;
+      }
+      clearTimeout(clearHistTimer);
+      clearHistConfirm = false;
+      btn.textContent = "Hapus Riwayat Lokal";
+      localStorage.removeItem(PANEL_HISTORY_KEY);
+      renderActiveQR(null);
+      renderHistory();
+      showToast("Riwayat lokal tablet dihapus.");
+    };
+
+    // Inisialisasi
+    const initialHistory = loadHistory();
+    if (initialHistory.length > 0) renderActiveQR(initialHistory[0]);
+    renderHistory();
+    connectPanelChannel();
+  </script>
+</body>
+</html>
