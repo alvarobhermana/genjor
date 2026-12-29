@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hasil Foto Kamu — Photobooth Natal Korem 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #160909;
+      --velvet-surface: rgba(42, 17, 16, 0.90);
+      --border-gold: rgba(226, 185, 106, 0.34);
+      --border-gold-soft: rgba(226, 185, 106, 0.16);
+      --gold: #e6c278;
+      --crimson: #8f1d24;
+      --emerald: #34a87d;
+      --paper-cream: #f2e7d2;
+      --ink-espresso: #241614;
+      --text-ivory: #fff6e6;
+      --text-sand: #d2bfa7;
+      --text-muted: #9f8a74;
+      --font-display: 'Cinzel', 'Playfair Display', Georgia, serif;
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      color: var(--text-ivory);
+      font-family: var(--font-sans);
+      padding: 24px 18px 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background:
+        radial-gradient(ellipse 68% 58% at 18% 10%, rgba(168, 72, 42, 0.28), transparent 62%),
+        radial-gradient(ellipse 58% 52% at 86% 24%, rgba(214, 162, 74, 0.20), transparent 64%),
+        radial-gradient(ellipse 75% 48% at 50% 104%, rgba(108, 26, 32, 0.48), transparent 62%),
+        linear-gradient(160deg, #1b0a0a 0%, #140808 55%, #1d0a0b 100%);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 150px rgba(7, 2, 2, 0.62);
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header Ticket */
+    .hero-header {
+      position: relative;
+      background: var(--velvet-surface);
+      border: 1px solid var(--border-gold);
+      border-radius: 20px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      box-shadow: 0 22px 54px rgba(6, 1, 1, 0.65);
+    }
+    .hero-header::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px solid var(--border-gold-soft);
+      border-radius: 15px;
+      pointer-events: none;
+    }
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    .hero-header h1 {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 3vw, 28px);
+      letter-spacing: 0.04em;
+      color: var(--text-ivory);
+    }
+    .meta-row {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-sand);
+    }
+
+    .stamp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(52, 168, 125, 0.16);
+      border: 1px solid rgba(52, 168, 125, 0.45);
+      color: #8ee5c2;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* Main Content Grid */
+    .result-grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* Strip Showcase */
+    .strip-showcase {
+      position: relative;
+      background: linear-gradient(180deg, rgba(44, 18, 17, 0.92), rgba(24, 9, 9, 0.95));
+      border: 1px solid var(--border-gold);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(6, 1, 1, 0.72);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .strip-paper {
+      position: relative;
+      width: 100%;
+      border-radius: 10px;
+      padding: 14px 16px 12px;
+      border: 1.5px solid rgba(230, 194, 120, 0.56);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.6);
+      background: linear-gradient(180deg, #64151b 0%, #440d11 100%);
+      overflow: hidden;
+    }
+    .strip-paper[data-frame="split-vintage"] {
+      background: linear-gradient(90deg, #dfd4b8 0 50%, #241816 50% 100%);
+    }
+    .strip-paper[data-frame="cream-paper"] {
+      background: linear-gradient(180deg, #f6eedc 0%, #e7d8bc 100%);
+      border-color: rgba(184, 139, 63, 0.65);
+    }
+
+    .strip-paper::before,
+    .strip-paper::after {
+      content: "";
+      position: absolute;
+      top: 14px;
+      bottom: 14px;
+      width: 5px;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        rgba(230, 194, 120, 0.34) 0px,
+        rgba(230, 194, 120, 0.34) 9px,
+        transparent 9px,
+        transparent 18px
+      );
+      pointer-events: none;
+    }
+    .strip-paper::before { left: 5px; }
+    .strip-paper::after { right: 5px; }
+
+    .strip-double {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      position: relative;
+      z-index: 1;
+    }
+    .strip-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border: 1.5px dashed rgba(255, 246, 230, 0.3);
+      border-radius: 6px;
+      padding: 7px;
+    }
+    .strip-paper[data-frame="cream-paper"] .strip-col {
+      border-color: rgba(36, 22, 20, 0.25);
+    }
+    .strip-frame-photo {
+      aspect-ratio: 4 / 3;
+      width: 100%;
+      border: 2px solid #fff7e9;
+      border-radius: 3px;
+      background: #0d0808;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      color: var(--gold);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .strip-frame-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .strip-caption {
+      text-align: center;
+      margin-top: 10px;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 12.5px;
+      color: rgba(255, 246, 230, 0.9);
+      position: relative;
+      z-index: 1;
+    }
+    .strip-paper[data-frame="cream-paper"] .strip-caption {
+      color: var(--ink-espresso);
+    }
+
+    /* Right Ticket Panel */
+    .actions-ticket {
+      position: relative;
+      background: linear-gradient(180deg, rgba(44, 18, 17, 0.90), rgba(26, 10, 10, 0.94));
+      border: 1px solid var(--border-gold);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(6, 1, 1, 0.68);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .actions-ticket::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px solid var(--border-gold-soft);
+      border-radius: 15px;
+      pointer-events: none;
+    }
+
+    .ticket-title {
+      font-family: var(--font-display);
+      font-size: 19px;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+    }
+    .ticket-desc {
+      margin-top: 4px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-sand);
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: 1px solid rgba(255, 222, 148, 0.45);
+      border-radius: 999px;
+      padding: 15px 20px;
+      background: linear-gradient(90deg, #9d1e24 0%, #c93a2b 48%, #d98223 100%);
+      color: #fffaf0;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 12px 28px rgba(157, 30, 36, 0.42);
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+    .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.06); }
+
+    .secondary-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-secondary {
+      flex: 1;
+      min-width: 140px;
+      background: rgba(62, 26, 23, 0.72);
+      border: 1px solid rgba(226, 185, 106, 0.3);
+      color: var(--text-ivory);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 11px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      transition: all 0.16s ease;
+    }
+    .btn-secondary:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Perforated divider */
+    .tear-line {
+      position: relative;
+      border-top: 1.5px dashed rgba(226, 185, 106, 0.28);
+      margin: 2px 0;
+    }
+
+    /* 4 Individual Photos */
+    .grid-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .individual-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .photo-card {
+      position: relative;
+      background: #130808;
+      border: 1px solid rgba(226, 185, 106, 0.28);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .photo-card:hover { transform: translateY(-2px); border-color: var(--gold); }
+    .photo-card .thumb {
+      aspect-ratio: 4 / 3;
+      width: 100%;
+      display: grid;
+      place-items: center;
+      color: var(--gold);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: linear-gradient(135deg, #3c1618, #1f0c0c);
+    }
+    .photo-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-card-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 11px;
+      background: rgba(28, 12, 11, 0.94);
+      font-size: 12px;
+      color: var(--text-sand);
+    }
+    .photo-card-bar strong {
+      font-family: var(--font-mono);
+      color: var(--text-ivory);
+    }
+    .dl-link {
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 11.5px;
+      text-decoration: none;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Greeting footer stub */
+    .stub-footer {
+      text-align: center;
+      background: var(--paper-cream);
+      color: var(--ink-espresso);
+      border-radius: 14px;
+      padding: 16px 20px;
+      border: 1.5px dashed rgba(36, 22, 20, 0.3);
+      font-family: var(--font-serif);
+    }
+    .stub-footer strong { font-size: 15px; display: block; margin-bottom: 3px; }
+    .stub-footer span { font-size: 12.5px; opacity: 0.78; font-family: var(--font-sans); }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(8, 2, 2, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      max-width: 720px;
+      width: 100%;
+      background: #230f0e;
+      border: 1px solid var(--gold);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .lightbox-inner img {
+      width: 100%;
+      border-radius: 10px;
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(34, 14, 13, 0.96);
+      border: 1px solid var(--gold);
+      color: var(--text-ivory);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 780px) {
+      .result-grid { grid-template-columns: 1fr; }
+      .hero-header { padding: 18px; }
+      .individual-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <!-- HEADER -->
+    <header class="hero-header">
+      <div>
+        <div class="kicker">Photobooth Natal Korem 2027 · Velvet Photo Strip</div>
+        <h1>Kenanganmu Sudah Siap!</h1>
+        <div class="meta-row" id="sessionMeta">SESI-PREVIEW • Classic Red • 4 Foto</div>
+      </div>
+      <div class="stamp-badge">● Lengkap 4 / 4</div>
+    </header>
+
+    <section class="result-grid">
+      <!-- LEFT: STRIP PREVIEW -->
+      <div class="strip-showcase">
+        <div class="strip-paper" id="stripPaper" data-frame="classic-red">
+          <div class="strip-double" id="stripDouble"></div>
+          <div class="strip-caption">Natal Korem • 2027</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: DOWNLOAD TICKET -->
+      <div class="actions-ticket">
+        <div>
+          <h2 class="ticket-title">Simpan &amp; Bagikan Strip Kamu</h2>
+          <p class="ticket-desc">
+            Unduh strip foto berkualitas penuh untuk disimpan ke galeri HP atau unggah langsung ke Instagram Story. Kamu juga bisa mengunduh tiap pose secara terpisah di bawah ini.
+          </p>
+        </div>
+
+        <button class="btn-primary" id="btnDownloadStrip" type="button">
+          ↓ Unduh Photo Strip (PNG)
+        </button>
+
+        <div class="secondary-row">
+          <button class="btn-secondary" id="btnCopyLink" type="button">Salin Link Hasil</button>
+          <a class="btn-secondary" href="index.html">Ambil Foto Lagi</a>
+        </div>
+
+        <div class="tear-line"></div>
+
+        <div>
+          <div class="grid-label">4 Foto Satuan (Ketuk untuk perbesar)</div>
+          <div class="individual-grid" id="individualGrid"></div>
+        </div>
+
+        <div class="stub-footer">
+          <strong>Selamat Natal &amp; Tahun Baru 2027</strong>
+          <span>Terima kasih sudah mengabadikan momen di booth kami.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox">
+    <div class="lightbox-inner">
+      <img id="lightboxImg" src="" alt="Preview Foto" />
+      <div class="secondary-row">
+        <button class="btn-secondary" id="lightboxDl" type="button">Unduh Foto Ini</button>
+        <button class="btn-secondary" id="lightboxClose" type="button">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="exportCanvas" style="display:none"></canvas>
+  <div class="toast" id="toast">Tautan berhasil disalin</div>
+
+  <script>
+    /* ============================================================
+       HOOK INTEGRASI APPS SCRIPT (hasil.html)
+       Ambil data sesi berdasarkan ?session=... dari server asli.
+       ============================================================ */
+    const HASIL_HOOKS = {
+      loadSessionFromServer: async function (sessionId) {
+        // Contoh integrasi asli:
+        // return new Promise((resolve, reject) => {
+        //   google.script.run
+        //     .withSuccessHandler(resolve)
+        //     .withFailureHandler(reject)
+        //     .getSessionResult(sessionId);
+        // });
+        return null;
+      }
+    };
+
+    const DRAFT_KEY = 'pb_korem2027_last_photos_v2';
+    const params = new URLSearchParams(window.location.search);
+    const requestedSession = params.get('session');
+
+    let currentData = {
+      id: requestedSession || 'SESI-1798476730607',
+      theme: 'Classic Red',
+      frameId: 'classic-red',
+      time: '23.52.10',
+      photos: [null, null, null, null]
+    };
+
+    function makePlaceholderDataUrl(index) {
+      const c = document.createElement('canvas');
+      c.width = 640; c.height = 480;
+      const ctx = c.getContext('2d');
+      const stops = [
+        ['#5f1a21', '#c7883f'],
+        ['#3c1617', '#b98d44'],
+        ['#6a2224', '#d8ae61'],
+        ['#2c1213', '#a86b3a']
+      ][index % 4];
+      const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+      g.addColorStop(0, stops[0]); g.addColorStop(1, stops[1]);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = 'rgba(255,246,230,0.92)';
+      ctx.font = 'bold 46px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('POSE #' + (index + 1), c.width / 2, c.height / 2 - 6);
+      ctx.font = '500 20px sans-serif';
+      ctx.fillStyle = 'rgba(255,246,230,0.78)';
+      ctx.fillText('Natal Korem 2027', c.width / 2, c.height / 2 + 30);
+      return c.toDataURL('image/jpeg', 0.88);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1800);
+    }
+
+    function downloadDataUrl(url, filename) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function renderResult() {
+      document.getElementById('sessionMeta').textContent =
+        `${currentData.id} • ${currentData.theme} • ${currentData.time || 'Siap Unduh'}`;
+      document.getElementById('stripPaper').dataset.frame = currentData.frameId || 'classic-red';
+
+      const photos = currentData.photos.map((p, i) => p || makePlaceholderDataUrl(i));
+      currentData.photos = photos;
+
+      // Double Strip
+      const stripDouble = document.getElementById('stripDouble');
+      stripDouble.innerHTML = '';
+      for (let col = 0; col < 2; col++) {
+        const colEl = document.createElement('div');
+        colEl.className = 'strip-col';
+        photos.forEach((src, i) => {
+          const box = document.createElement('div');
+          box.className = 'strip-frame-photo';
+          box.innerHTML = `<img src="${src}" alt="Pose ${i + 1}" />`;
+          colEl.appendChild(box);
+        });
+        stripDouble.appendChild(colEl);
+      }
+
+      // Individual Grid
+      const grid = document.getElementById('individualGrid');
+      grid.innerHTML = '';
+      photos.forEach((src, i) => {
+        const card = document.createElement('div');
+        card.className = 'photo-card';
+        card.innerHTML = `
+          <div class="thumb"><img src="${src}" alt="Foto ${i + 1}" /></div>
+          <div class="photo-card-bar">
+            <strong>FOTO 0${i + 1}</strong>
+            <button class="dl-link" type="button">↓ Unduh</button>
+          </div>`;
+        card.querySelector('.thumb').addEventListener('click', () => openLightbox(src, i));
+        card.querySelector('.dl-link').addEventListener('click', e => {
+          e.stopPropagation();
+          downloadDataUrl(src, `${currentData.id}-foto-${i + 1}.jpg`);
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    let lightboxUrl = '';
+    let lightboxName = '';
+    function openLightbox(url, idx) {
+      lightboxUrl = url;
+      lightboxName = `${currentData.id}-foto-${idx + 1}.jpg`;
+      document.getElementById('lightboxImg').src = url;
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    document.getElementById('lightboxClose').addEventListener('click', () => {
+      document.getElementById('lightbox').classList.remove('open');
+    });
+    document.getElementById('lightboxDl').addEventListener('click', () => {
+      if (lightboxUrl) downloadDataUrl(lightboxUrl, lightboxName);
+    });
+
+    // Compose downloadable double strip PNG on canvas
+    document.getElementById('btnDownloadStrip').addEventListener('click', async () => {
+      const canvas = document.getElementById('exportCanvas');
+      const W = 1200, H = 1800;
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const f = currentData.frameId || 'classic-red';
+      if (f === 'split-vintage') {
+        ctx.fillStyle = '#dfd4b8'; ctx.fillRect(0, 0, W / 2, H);
+        ctx.fillStyle = '#241816'; ctx.fillRect(W / 2, 0, W / 2, H);
+      } else if (f === 'cream-paper') {
+        ctx.fillStyle = '#f2e6cf'; ctx.fillRect(0, 0, W, H);
+      } else {
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#64151b'); bg.addColorStop(1, '#3e0b0f');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      }
+
+      const loadImg = src => new Promise(res => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.src = src;
+      });
+      const loaded = await Promise.all(currentData.photos.map(loadImg));
+
+      const slotW = 496, slotH = 372, gapY = 26, topY = 74;
+      const leftX = 68, rightX = 636;
+      [leftX, rightX].forEach(x => {
+        loaded.forEach((img, idx) => {
+          const y = topY + idx * (slotH + gapY);
+          ctx.fillStyle = '#fff7e9';
+          ctx.fillRect(x - 6, y - 6, slotW + 12, slotH + 12);
+          ctx.drawImage(img, x, y, slotW, slotH);
+        });
+      });
+
+      ctx.fillStyle = f === 'cream-paper' ? '#241614' : '#f2e7d2';
+      ctx.font = 'italic 38px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Photobooth Natal Korem 2027', W / 2, H - 54);
+
+      downloadDataUrl(canvas.toDataURL('image/png'), `${currentData.id}-strip.png`);
+      showToast('Photo strip berhasil diunduh!');
+    });
+
+    document.getElementById('btnCopyLink').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        showToast('Link hasil berhasil disalin');
+      } catch (_) {
+        showToast('Salin URL langsung dari address bar');
+      }
+    });
+
+    (async function boot() {
+      const serverData = await HASIL_HOOKS.loadSessionFromServer(currentData.id);
+      if (serverData && serverData.photos) {
+        currentData = serverData;
+      } else {
+        try {
+          const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+          if (saved && saved.photos && (!requestedSession || saved.id === requestedSession)) {
+            currentData = saved;
+          }
+        } catch (_) {}
+      }
+      renderResult();
+    })();
+  </script>
+</body>
+</html>
