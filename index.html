@@ -1853,6 +1853,102 @@
       return { mime: "", ext: "mp4" };
     }
 
+    function pickInternalClipMime() {
+      const candidates = [
+        { mime: "video/webm;codecs=vp8", ext: "webm" },
+        { mime: "video/webm;codecs=vp9", ext: "webm" },
+        { mime: "video/webm", ext: "webm" },
+        { mime: "video/mp4;codecs=avc1.42E01E", ext: "mp4" },
+        { mime: "video/mp4", ext: "mp4" }
+      ];
+      for (const c of candidates) {
+        if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(c.mime)) {
+          return c;
+        }
+      }
+      return { mime: "", ext: "webm" };
+    }
+
+    function getOutputMimeCandidates() {
+      const candidates = [
+        { mime: "video/mp4;codecs=avc1.42E01E", ext: "mp4" },
+        { mime: "video/mp4;codecs=avc1", ext: "mp4" },
+        { mime: "video/mp4", ext: "mp4" },
+        { mime: "video/webm;codecs=vp9", ext: "webm" },
+        { mime: "video/webm;codecs=vp8", ext: "webm" },
+        { mime: "video/webm", ext: "webm" }
+      ];
+      const out = [];
+      const supported = (typeof MediaRecorder !== "undefined")
+        ? candidates.filter((c) => MediaRecorder.isTypeSupported(c.mime))
+        : [];
+      const firstMp4 = supported.find((x) => x.ext === "mp4");
+      const firstWebm = supported.find((x) => x.ext === "webm");
+      if (firstMp4) out.push(firstMp4);
+      if (firstWebm) out.push(firstWebm);
+      out.push({ mime: "", ext: "" });
+      return out;
+    }
+
+    function probeVideoBlobDuration(blob) {
+      return new Promise((resolve) => {
+        const url = URL.createObjectURL(blob);
+        const tv = document.createElement("video");
+        tv.preload = "metadata";
+        tv.muted = true;
+        let settled = false;
+        const finish = (val) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          tv.removeAttribute("src");
+          tv.load();
+          URL.revokeObjectURL(url);
+          resolve(val);
+        };
+        const timer = setTimeout(() => finish(NaN), 1800);
+        tv.onloadedmetadata = () => {
+          if (tv.duration === Infinity) {
+            tv.ontimeupdate = () => {
+              tv.ontimeupdate = null;
+              finish(tv.duration);
+            };
+            tv.currentTime = 1e101;
+          } else {
+            finish(tv.duration);
+          }
+        };
+        tv.onerror = () => finish(NaN);
+        tv.src = url;
+      });
+    }
+
+    function waitVideoPlaying(v, timeoutMs = 450) {
+      return new Promise((resolve) => {
+        if (!v) return resolve();
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(t);
+          resolve();
+        };
+        const t = setTimeout(finish, timeoutMs);
+        const p = v.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            if (typeof v.requestVideoFrameCallback === "function") {
+              v.requestVideoFrameCallback(() => finish());
+            } else {
+              setTimeout(finish, 80);
+            }
+          }).catch(finish);
+        } else {
+          setTimeout(finish, 120);
+        }
+      });
+    }
+
     function loadSessionHistory() {
       try { return JSON.parse(localStorage.getItem(SESSION_HISTORY_KEY) || "[]"); }
       catch { return []; }
@@ -2627,7 +2723,7 @@
       let chunks = [];
       try {
         const clipStream = clipCanvas.captureStream(30);
-        const picked = pickSupportedVideoMime();
+        const picked = pickInternalClipMime();
         const options = picked.mime
           ? { mimeType: picked.mime, videoBitsPerSecond: 2500000 }
           : { videoBitsPerSecond: 2500000 };
@@ -2943,7 +3039,23 @@
         ctx.fillText(label, w * 0.73, h - h * 0.042);
       }
     }
+    
+const videoHost = document.createElement("div");
+   videoHost.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0.001;pointer-events:none;";
+   videos.forEach((v) => {
+     if (v) {
+       v.muted = true;
+       v.loop = true;
+       v.playsInline = true;
+       videoHost.appendChild(v);
+     }
+   });
+   document.body.appendChild(videoHost);
 
+   function cleanup() {
+     cleanupLoadedVideos(videos, objectUrls);
+     if (videoHost.parentNode) videoHost.parentNode.removeChild(videoHost);
+   }
     function loadClipVideos(clipsArr) {
       const objectUrls = [];
       const promise = Promise.all(clipsArr.map((blob) => new Promise((res) => {
@@ -2982,7 +3094,8 @@
       const c = coverObj || COVERS[0];
       const LIVE_FPS = 24;
       const DURATION_MS = 5000;
-      const frameIntervalMs = 1000 / LIVE_FPS;
+      const MIN_VALID_SEC = 3.8;
+      const frameIntervalMs = Math.round(1000 / LIVE_FPS);
 
       const canvas = document.createElement("canvas");
       canvas.width = w;
@@ -2991,7 +3104,6 @@
 
       const { col1, col2 } = getSlotRects(w, h);
       const borderW = Math.max(4, w * 0.012);
-
       const slotW = Math.round(col1[0].w);
       const slotH = Math.round(col1[0].h);
       const slotCanvas = document.createElement("canvas");
@@ -3005,7 +3117,6 @@
       const overlayImg = c.overlay ? await loadImage(c.overlay) : null;
       const { videos, objectUrls } = await loadClipVideos(clipsArr);
 
-      // Pasang sementara ke DOM tersembunyi agar Chrome/Safari tidak men-throttle dekoder
       const videoHost = document.createElement("div");
       videoHost.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0.001;pointer-events:none;";
       videos.forEach((v) => {
@@ -3027,29 +3138,20 @@
         return new Promise((resolve) => {
           if (!v) return resolve();
           try { v.pause(); } catch (e) {}
-          if (v.readyState >= 2 && Math.abs(v.currentTime - target) < 0.05) {
-            return resolve();
-          }
+          if (v.readyState >= 2 && Math.abs(v.currentTime - target) < 0.05) return resolve();
           let done = false;
           const finish = () => {
             if (done) return;
             done = true;
             clearTimeout(timer);
             v.removeEventListener("seeked", finish);
-            v.removeEventListener("canplay", onReady);
             resolve();
-          };
-          const onReady = () => {
-            if (Math.abs(v.currentTime - target) < 0.08) finish();
           };
           const timer = setTimeout(finish, timeoutMs);
           v.addEventListener("seeked", finish, { once: true });
-          v.addEventListener("canplay", onReady);
           try { v.currentTime = target; } catch (e) { finish(); }
         });
       }
-
-      await Promise.all(videos.map((v) => preseekVideo(v, 0)));
 
       function drawFrame() {
         ctx.fillStyle = c.bg;
@@ -3085,119 +3187,99 @@
         }
       }
 
-      function probeBlobDuration(blob) {
-        return new Promise((resolve) => {
-          const url = URL.createObjectURL(blob);
-          const tv = document.createElement("video");
-          tv.preload = "metadata";
-          tv.muted = true;
-          let settled = false;
-          const finish = (val) => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            tv.removeAttribute("src");
-            tv.load();
-            URL.revokeObjectURL(url);
-            resolve(val);
+      async function recordOnce(picked) {
+        await Promise.all(videos.map((v) => preseekVideo(v, 0)));
+        drawFrame();
+        await Promise.all(videos.map((v) => waitVideoPlaying(v, 350)));
+
+        const stream = canvas.captureStream(LIVE_FPS);
+        const recOptions = picked.mime
+          ? { mimeType: picked.mime, videoBitsPerSecond: 2500000 }
+          : { videoBitsPerSecond: 2500000 };
+        const recorder = new MediaRecorder(stream, recOptions);
+        const chunks = [];
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+        return new Promise((resolve, reject) => {
+          let active = true;
+          let framesDrawn = 0;
+          let startAt = 0;
+          let timerId = null;
+
+          const finishRec = () => {
+            if (!active) return;
+            active = false;
+            clearInterval(timerId);
+            videos.forEach((v) => { if (v) { try { v.pause(); } catch (e) {} } });
+            try {
+              if (recorder.state === "recording") recorder.stop();
+              else {
+                stream.getTracks().forEach((t) => t.stop());
+                reject(new Error("Recorder tidak dalam status recording."));
+              }
+            } catch (err) {
+              stream.getTracks().forEach((t) => t.stop());
+              reject(err);
+            }
           };
-          const timer = setTimeout(() => finish(NaN), 1500);
-          tv.onloadedmetadata = () => finish(tv.duration);
-          tv.onerror = () => finish(NaN);
-          tv.src = url;
+
+          recorder.onstop = async () => {
+            active = false;
+            clearInterval(timerId);
+            stream.getTracks().forEach((t) => t.stop());
+            if (chunks.length === 0) return reject(new Error("Live Photo 0 chunk."));
+            const actualMime = (recorder.mimeType || picked.mime || (picked.ext === "mp4" ? "video/mp4" : "video/webm")).split(";")[0];
+            const actualExt = actualMime.includes("mp4") ? "mp4" : "webm";
+            const blob = new Blob(chunks, { type: actualMime });
+            const probedDur = await probeVideoBlobDuration(blob);
+            console.log("[LivePhoto]", { actualMime, actualExt, sizeKB: Math.round(blob.size / 1024), framesDrawn, probedDur });
+            resolve({ blob, ext: actualExt, probedDur });
+          };
+
+          recorder.onerror = (e) => {
+            active = false;
+            clearInterval(timerId);
+            stream.getTracks().forEach((t) => t.stop());
+            reject(e.error || new Error("Gagal merekam Live Photo."));
+          };
+
+          drawFrame();
+          framesDrawn++;
+          recorder.start(500);
+          startAt = performance.now();
+
+          timerId = setInterval(() => {
+            if (!active) return;
+            drawFrame();
+            framesDrawn++;
+            if (performance.now() - startAt >= DURATION_MS + 150) finishRec();
+          }, frameIntervalMs);
         });
       }
 
-      // Sama persis dengan Montage: captureStream(24) murni, tanpa requestFrame / timeslice / requestData
-      const stream = canvas.captureStream(LIVE_FPS);
-      const picked = pickSupportedVideoMime();
-      const recOptions = picked.mime
-        ? { mimeType: picked.mime, videoBitsPerSecond: 2500000 }
-        : { videoBitsPerSecond: 2500000 };
-      const recorder = new MediaRecorder(stream, recOptions);
-      const chunks = [];
-      recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-
-      let active = true;
-      let stopRequested = false;
-      let startAt = performance.now();
-      let lastDrawAt = 0;
-      let framesDrawn = 0;
-      let safetyTimer = null;
-
-      function stopRecorder() {
-        if (stopRequested) return;
-        stopRequested = true;
-        clearTimeout(safetyTimer);
-        try {
-          if (recorder.state === "recording") recorder.stop();
-          else active = false;
-        } catch (e) {
-          active = false;
+      const attempts = getOutputMimeCandidates();
+      let bestFallback = null;
+      const errors = [];
+      try {
+        for (const picked of attempts) {
+          try {
+            const res = await recordOnce(picked);
+            if (!bestFallback || (Number.isFinite(res.probedDur) && res.probedDur > (bestFallback.probedDur || 0))) {
+              bestFallback = res;
+            }
+            if (!Number.isFinite(res.probedDur) || res.probedDur >= MIN_VALID_SEC) {
+              return { blob: res.blob, ext: res.ext };
+            }
+            console.warn("[LivePhoto] Durasi terlalu pendek, retry codec lain:", res.probedDur, res.ext);
+          } catch (err) {
+            errors.push(err.message || String(err));
+          }
         }
+        if (bestFallback) return { blob: bestFallback.blob, ext: bestFallback.ext };
+        throw new Error("Video Live Photo gagal direkam: " + errors.join(" ; "));
+      } finally {
+        cleanup();
       }
-
-      function renderLoop() {
-        if (!active) return;
-        const ts = performance.now();
-        const elapsed = ts - startAt;
-
-        if (elapsed >= DURATION_MS + 120) {
-          stopRecorder();
-          return;
-        }
-
-        if (lastDrawAt && ts - lastDrawAt < frameIntervalMs - 1) {
-          requestAnimationFrame(renderLoop);
-          return;
-        }
-        lastDrawAt = ts;
-
-        drawFrame();
-        framesDrawn++;
-        requestAnimationFrame(renderLoop);
-      }
-
-      return new Promise((resolve, reject) => {
-        recorder.onstop = async () => {
-          active = false;
-          clearTimeout(safetyTimer);
-          stream.getTracks().forEach((t) => t.stop());
-          cleanup();
-          if (chunks.length === 0) return reject(new Error("Video Live Photo gagal direkam (0 chunk)."));
-
-          const actualMime = (recorder.mimeType || picked.mime || (picked.ext === "mp4" ? "video/mp4" : "video/webm")).split(";")[0];
-          const actualExt = actualMime.includes("mp4") ? "mp4" : "webm";
-          const blob = new Blob(chunks, { type: actualMime });
-          const probedDur = await probeBlobDuration(blob);
-          console.log("[LivePhoto]", {
-            w, h, actualMime, actualExt,
-            sizeKB: Math.round(blob.size / 1024),
-            chunks: chunks.length,
-            framesDrawn,
-            probedDur
-          });
-          resolve({ blob, ext: actualExt });
-        };
-        recorder.onerror = (e) => {
-          active = false;
-          clearTimeout(safetyTimer);
-          stream.getTracks().forEach((t) => t.stop());
-          cleanup();
-          reject(e.error || new Error("Gagal merekam Live Photo."));
-        };
-
-        // Gambar frame pertama dulu sebelum recorder.start() (sama dengan Montage)
-        drawFrame();
-        framesDrawn++;
-        videos.forEach((v) => { if (v) v.play().catch(() => {}); });
-
-        recorder.start();
-        startAt = performance.now();
-        lastDrawAt = 0;
-        safetyTimer = setTimeout(stopRecorder, DURATION_MS + 1500);
-        requestAnimationFrame(renderLoop);
-      });
     }
     // Output Video 2: Montase Fullscreen 4 Klip Berurutan (.mp4 landscape 3:2, otomatis ikut frame pilihan user)
 async function buildMontageFullscreenVideo(coverObj, rawCanvasesArr, clipsArr, filterId = "original", w = 960, h = 640) {
@@ -3259,7 +3341,7 @@ async function buildMontageFullscreenVideo(coverObj, rawCanvasesArr, clipsArr, f
       }
 
       await Promise.all(videos.map((v) => preseekVideo(v, getTargetStart(v))));
-
+      await waitVideoPlaying(videos[0], 400);
       function renderFilteredFrame(v, fallbackCanvas) {
         if (v && v.readyState >= 2 && !v.seeking) {
           drawCover(frameCtx, v, 0, 0, w, h);
@@ -3441,89 +3523,105 @@ let cachedTrimmedLogo = null;
       const recorder = new MediaRecorder(stream, recOptions);
       const chunks = [];
       recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-
-let currentIdx = 0;
-   let active = true;
-   let stopRequested = false;
-   let startAt = performance.now();
-   let lastDrawAt = 0;
-   const frameIntervalMs = 1000 / MONTAGE_FPS;
-   const totalMs = count * perClipMs;
+const frameIntervalMs = Math.round(1000 / MONTAGE_FPS);
    const halfTrans = transMs / 2;
-
-   function renderLoop() {
-     if (!active) return;
-     const ts = performance.now();
-     const elapsed = ts - startAt;
-
-     if (elapsed >= totalMs + 120 && !stopRequested) {
-       stopRequested = true;
-       try { recorder.stop(); } catch (e) { active = false; }
-       return;
-     }
-
-     // Throttle sesuai MONTAGE_FPS agar tidak merender 60-144x/detik
-     if (lastDrawAt && ts - lastDrawAt < frameIntervalMs - 1) {
-       requestAnimationFrame(renderLoop);
-       return;
-     }
-     if (lastDrawAt && ts - lastDrawAt > 200) {
-       console.warn(`Montase lag ${Math.round(ts - lastDrawAt)}ms di t=${(elapsed / 1000).toFixed(2)}s`);
-     }
-     lastDrawAt = ts;
-
-     const idx = Math.min(count - 1, Math.floor(elapsed / perClipMs));
-     const elapsedInClip = elapsed - idx * perClipMs;
-     const timeLeftInClip = perClipMs - elapsedInClip;
-
-     if (idx !== currentIdx) {
-       if (videos[currentIdx]) {
-         try { videos[currentIdx].pause(); } catch (e) {}
-       }
-       currentIdx = idx;
-       if (videos[idx]) {
-         videos[idx].play().catch(() => {});
-       }
-     }
-
-     const v = videos[idx];
-     const src = renderFilteredFrame(v, staticFiltered[idx]);
-
-     const p = Math.min(1, elapsedInClip / perClipMs);
-     const scale = 1 + 0.03 * Math.pow(1 - p, 2);
-
-     ctx.fillStyle = c.bg || "#120405";
-     ctx.fillRect(0, 0, w, h);
-     if (src) {
-       ctx.save();
-       ctx.translate(w / 2, h / 2);
-       ctx.scale(scale, scale);
-       ctx.drawImage(src, -w / 2, -h / 2, w, h);
-       ctx.restore();
-     }
-
-     let dipAlpha = 0;
-     if (idx < count - 1 && timeLeftInClip < halfTrans) {
-       const t = 1 - timeLeftInClip / halfTrans;
-       dipAlpha = t * t * 0.78;
-     } else if (idx > 0 && elapsedInClip < halfTrans) {
-       const t = 1 - elapsedInClip / halfTrans;
-       dipAlpha = t * t * 0.78;
-     }
-
-     drawOverlayAndBadges(idx, elapsedInClip, dipAlpha);
-     requestAnimationFrame(renderLoop);
-   }
+   let currentIdx = 0;
+   let prewarmedIdx = 0;
+   let poseStartAt = performance.now();
+   let active = true;
+   let timerId = null;
 
    return new Promise((resolve, reject) => {
+     function stopMontageRecorder() {
+       if (!active) return;
+       active = false;
+       clearInterval(timerId);
+       videos.forEach((v) => { if (v) { try { v.pause(); } catch (e) {} } });
+       try {
+         if (recorder.state === "recording") {
+           recorder.stop();
+         } else {
+           stream.getTracks().forEach((t) => t.stop());
+           cleanupLoadedVideos(videos, objectUrls);
+           reject(new Error("Recorder Montase tidak dalam status recording."));
+         }
+       } catch (e) {
+         stream.getTracks().forEach((t) => t.stop());
+         cleanupLoadedVideos(videos, objectUrls);
+         reject(e);
+       }
+     }
+
+     function tickMontage() {
+       if (!active) return;
+       const now = performance.now();
+       let elapsedInClip = now - poseStartAt;
+
+       // Pre-warm pose berikutnya 350ms sebelum ganti agar tidak ada delay
+       if (currentIdx + 1 < count && prewarmedIdx < currentIdx + 1 && perClipMs - elapsedInClip <= 350) {
+         prewarmedIdx = currentIdx + 1;
+         if (videos[prewarmedIdx]) videos[prewarmedIdx].play().catch(() => {});
+       }
+
+       // Pindah satu-per-satu (tidak pernah melompati pose)
+       if (elapsedInClip >= perClipMs) {
+         if (currentIdx < count - 1) {
+           if (videos[currentIdx]) {
+             try { videos[currentIdx].pause(); } catch (e) {}
+           }
+           currentIdx++;
+           poseStartAt = now;
+           elapsedInClip = 0;
+           if (videos[currentIdx]) videos[currentIdx].play().catch(() => {});
+         } else {
+           stopMontageRecorder();
+           return;
+         }
+       }
+
+       const timeLeftInClip = perClipMs - elapsedInClip;
+       const v = videos[currentIdx];
+       const src = renderFilteredFrame(v, staticFiltered[currentIdx]);
+       const p = Math.min(1, elapsedInClip / perClipMs);
+       const scale = 1 + 0.03 * Math.pow(1 - p, 2);
+
+       ctx.fillStyle = c.bg || "#120405";
+       ctx.fillRect(0, 0, w, h);
+       if (src) {
+         ctx.save();
+         ctx.translate(w / 2, h / 2);
+         ctx.scale(scale, scale);
+         ctx.drawImage(src, -w / 2, -h / 2, w, h);
+         ctx.restore();
+       }
+
+       let dipAlpha = 0;
+       if (currentIdx < count - 1 && timeLeftInClip < halfTrans) {
+         const t = 1 - timeLeftInClip / halfTrans;
+         dipAlpha = t * t * 0.78;
+       } else if (currentIdx > 0 && elapsedInClip < halfTrans) {
+         const t = 1 - elapsedInClip / halfTrans;
+         dipAlpha = t * t * 0.78;
+       }
+
+       drawOverlayAndBadges(currentIdx, elapsedInClip, dipAlpha);
+     }
+
      recorder.onstop = () => {
        active = false;
+       clearInterval(timerId);
+       stream.getTracks().forEach((t) => t.stop());
        cleanupLoadedVideos(videos, objectUrls);
        if (chunks.length === 0) return reject(new Error("Video Montase gagal direkam."));
-       resolve({ blob: new Blob(chunks, { type: picked.ext === "mp4" ? "video/mp4" : "video/webm" }), ext: picked.ext });
+       const actualMime = (recorder.mimeType || picked.mime || (picked.ext === "mp4" ? "video/mp4" : "video/webm")).split(";")[0];
+       const actualExt = actualMime.includes("mp4") ? "mp4" : "webm";
+       resolve({ blob: new Blob(chunks, { type: actualMime }), ext: actualExt });
      };
+
      recorder.onerror = (e) => {
        active = false;
+       clearInterval(timerId);
+       stream.getTracks().forEach((t) => t.stop());
        cleanupLoadedVideos(videos, objectUrls);
        reject(e.error || new Error("Gagal merekam Montase Fullscreen."));
      };
@@ -3534,11 +3632,10 @@ let currentIdx = 0;
      if (firstSrc) ctx.drawImage(firstSrc, 0, 0, w, h);
      drawOverlayAndBadges(0, 999, 0);
 
-     if (videos[0]) videos[0].play().catch(() => {});
-     recorder.start();
-     startAt = performance.now();
-     lastDrawAt = 0;
-     requestAnimationFrame(renderLoop);
+     if (videos[0] && videos[0].paused) videos[0].play().catch(() => {});
+     recorder.start(500);
+     poseStartAt = performance.now();
+     timerId = setInterval(tickMontage, frameIntervalMs);
    });
  }
     // =========================================================================
