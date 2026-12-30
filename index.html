@@ -3712,7 +3712,7 @@ const frameIntervalMs = Math.round(1000 / MONTAGE_FPS);
       const coverSnap = { ...state.selectedCover };
       const storyThemeSnap = coverSnap.storyTheme || coverSnap.id || "tema-1";
       const urlHasil =
-        new URL("hasil-v3.html", window.location.href).href +
+        new URL("hasil.html", window.location.href).href +
         "?id=" + encodeURIComponent(sessionId) +
         "&theme=" + encodeURIComponent(storyThemeSnap);
       const filterIdSnap = state.selectedFilterId;
