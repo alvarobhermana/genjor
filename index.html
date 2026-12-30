@@ -3180,7 +3180,43 @@ async function buildMontageFullscreenVideo(coverObj, rawCanvasesArr, clipsArr, f
           ctx.closePath();
         }
       }
-
+let cachedTrimmedLogo = null;
+   function getTrimmedLogoSource(img) {
+     if (!img || !img.width || !img.height) return null;
+     if (cachedTrimmedLogo) return cachedTrimmedLogo;
+     try {
+       const w = img.naturalWidth || img.width;
+       const h = img.naturalHeight || img.height;
+       const tmp = document.createElement("canvas");
+       tmp.width = w;
+       tmp.height = h;
+       const tctx = tmp.getContext("2d", { willReadFrequently: true });
+       tctx.drawImage(img, 0, 0);
+       const data = tctx.getImageData(0, 0, w, h).data;
+       let minX = w, minY = h, maxX = -1, maxY = -1;
+       for (let y = 0; y < h; y++) {
+         for (let x = 0; x < w; x++) {
+           if (data[(y * w + x) * 4 + 3] > 20) {
+             if (x < minX) minX = x;
+             if (x > maxX) maxX = x;
+             if (y < minY) minY = y;
+             if (y > maxY) maxY = y;
+           }
+         }
+       }
+       if (maxX < minX || maxY < minY) return img;
+       const cw = maxX - minX + 1;
+       const ch = maxY - minY + 1;
+       const out = document.createElement("canvas");
+       out.width = cw;
+       out.height = ch;
+       out.getContext("2d").drawImage(img, minX, minY, cw, ch, 0, 0, cw, ch);
+       cachedTrimmedLogo = out;
+       return out;
+     } catch (e) {
+       return img;
+     }
+   }
       function drawOverlayAndBadges(idx, elapsedInClip, dipAlpha = 0) {
         ctx.save();
 
@@ -3198,54 +3234,76 @@ async function buildMontageFullscreenVideo(coverObj, rawCanvasesArr, clipsArr, f
         }
 
         // 3. Kapsul marun logo "Unwrapped: The Gift of Jesus" (tanpa POSE 01/04) & watermark kanan bawah
-        if (showDefaultBadges) {
-          const px = 25 * s;
-          const py = 23 * s;
-          const pw = 256 * s;
-          const ph = 54 * s;
+       if (showDefaultBadges) {
+       const px = 25 * s;
+       const py = 23 * s;
+       const pw = 276 * s; // lebih lega secara horizontal
+       const ph = 62 * s;  // beri ruang napas atas-bawah agar tidak menyentuh garis emas
 
-          // Kapsul marun dengan bayangan lembut
-          ctx.save();
-          ctx.shadowColor = "rgba(0, 0, 0, 0.34)";
-          ctx.shadowBlur = 10 * s;
-          ctx.shadowOffsetY = 2 * s;
-          drawPillPath(px, py, pw, ph);
-          ctx.fillStyle = "rgba(79, 36, 36, 0.94)";
-          ctx.fill();
-          ctx.restore();
+       // Kapsul marun dengan bayangan lembut
+       ctx.save();
+       ctx.shadowColor = "rgba(0, 0, 0, 0.34)";
+       ctx.shadowBlur = 10 * s;
+       ctx.shadowOffsetY = 2 * s;
+       drawPillPath(px, py, pw, ph);
+       ctx.fillStyle = "rgba(79, 36, 36, 0.94)";
+       ctx.fill();
+       ctx.restore();
 
-          // Garis emas luar & dalam (double gold border)
-          drawPillPath(px, py, pw, ph);
-          ctx.strokeStyle = "#d3a15c";
-          ctx.lineWidth = 1.6 * s;
-          ctx.stroke();
+       // Garis emas luar & dalam (double gold border)
+       drawPillPath(px, py, pw, ph);
+       ctx.strokeStyle = "#d3a15c";
+       ctx.lineWidth = 1.6 * s;
+       ctx.stroke();
 
-          drawPillPath(px + 3 * s, py + 3 * s, pw - 6 * s, ph - 6 * s);
-          ctx.strokeStyle = "rgba(235, 200, 130, 0.65)";
-          ctx.lineWidth = 0.85 * s;
-          ctx.stroke();
+       drawPillPath(px + 3 * s, py + 3 * s, pw - 6 * s, ph - 6 * s);
+       ctx.strokeStyle = "rgba(235, 200, 130, 0.65)";
+       ctx.lineWidth = 0.85 * s;
+       ctx.stroke();
 
-          // Logo PNG judul "Unwrapped: The Gift of Jesus" di tengah kapsul
-          if (titleLogoImg && titleLogoImg.width > 0 && titleLogoImg.height > 0) {
-            const maxLogoW = pw - 44 * s;
-            const maxLogoH = ph - 14 * s;
-            const ratio = Math.min(maxLogoW / titleLogoImg.width, maxLogoH / titleLogoImg.height);
-            const lw = titleLogoImg.width * ratio;
-            const lh = titleLogoImg.height * ratio;
-            ctx.drawImage(
-              titleLogoImg,
-              px + (pw - lw) / 2,
-              py + (ph - lh) / 2,
-              lw,
-              lh
-            );
-          } else {
-            ctx.fillStyle = "#f4dc8c";
-            ctx.font = `italic 700 ${17.5 * s}px 'Cormorant Garamond', Georgia, serif`;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText("Unwrapped: The Gift of Jesus", px + pw / 2, py + ph / 2 + 1 * s);
-          }
+       // Logo PNG judul "Unwrapped: The Gift of Jesus" di tengah kapsul (auto-trim transparan)
+       const logoSrc = getTrimmedLogoSource(titleLogoImg);
+       if (logoSrc && logoSrc.width > 0 && logoSrc.height > 0) {
+         const maxLogoW = pw - 58 * s; // jarak aman dari bintang kiri & kanan
+         const maxLogoH = ph - 20 * s; // margin atas-bawah seimbang di dalam border ganda
+         const ratio = Math.min(maxLogoW / logoSrc.width, maxLogoH / logoSrc.height);
+         const lw = logoSrc.width * ratio;
+         const lh = logoSrc.height * ratio;
+         ctx.drawImage(
+           logoSrc,
+           px + (pw - lw) / 2,
+           py + (ph - lh) / 2,
+           lw,
+           lh
+         );
+       } else {
+         ctx.fillStyle = "#f4dc8c";
+         ctx.font = `italic 700 ${17.5 * s}px 'Cormorant Garamond', Georgia, serif`;
+         ctx.textAlign = "center";
+         ctx.textBaseline = "middle";
+         ctx.fillText("Unwrapped: The Gift of Jesus", px + pw / 2, py + ph / 2 + 1 * s);
+       }
+
+       // Aksen bintang sparkle kiri & kanan kapsul
+       drawSparkle(px + 17 * s, py + ph / 2, 4.6 * s, "#f8e296");
+       drawSparkle(px + pw - 17 * s, py + ph / 2, 4.6 * s, "#f8e296");
+
+       // Kanan bawah: Natal Komisi Remaja + @REMAJARAHA + bintang
+       ctx.save();
+       ctx.textAlign = "right";
+       ctx.textBaseline = "bottom";
+       ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
+       ctx.shadowBlur = 7 * s;
+       ctx.fillStyle = "#f2d885";
+
+       ctx.font = `700 ${21.5 * s}px 'Cormorant Garamond', Georgia, serif`;
+       ctx.fillText("Natal Komisi Remaja", w - 18 * s, h - 31 * s);
+
+       ctx.font = `700 ${12 * s}px 'Cinzel', serif`;
+       ctx.fillText("@remajaraha", w - 31 * s, h - 14 * s);
+       drawSparkle(w - 19 * s, h - 20.5 * s, 5.5 * s, "#f8e296");
+       ctx.restore();
+     }
 
           // Aksen bintang sparkle kiri & kanan kapsul
           drawSparkle(px + 15 * s, py + ph / 2, 4.6 * s, "#f8e296");
