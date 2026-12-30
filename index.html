@@ -2730,7 +2730,7 @@
         recorder = new MediaRecorder(clipStream, options);
         activeRecorder = recorder;
         recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-        recorder.start();
+        recorder.start(250);
       } catch (e) {
         recorder = null;
       }
@@ -3077,8 +3077,8 @@
     async function buildLivePhotoStripVideo(coverObj, rawCanvasesArr, clipsArr, filterId = "original", w = 640, h = 960) {
       const c = coverObj || COVERS[0];
       const LIVE_FPS = 24;
-      const DURATION_MS = 5000;
-      const MIN_VALID_SEC = 3.8;
+      const MAX_DURATION_MS = 4500;
+      const END_MARGIN_SEC = 0.2;
       const frameIntervalMs = Math.round(1000 / LIVE_FPS);
 
       const canvas = document.createElement("canvas");
@@ -3090,10 +3090,16 @@
       const borderW = Math.max(4, w * 0.012);
       const slotW = Math.round(col1[0].w);
       const slotH = Math.round(col1[0].h);
-      const slotCanvas = document.createElement("canvas");
-      slotCanvas.width = slotW;
-      slotCanvas.height = slotH;
-      const slotCtx = slotCanvas.getContext("2d", { willReadFrequently: true });
+
+      // Buffer terpisah per kotak supaya jika 1 video briefly seeking tidak berkedip ke staticFiltered
+      const slotCanvases = [0, 1, 2, 3].map(() => {
+        const sc = document.createElement("canvas");
+        sc.width = slotW;
+        sc.height = slotH;
+        return sc;
+      });
+      const slotCtxs = slotCanvases.map((sc) => sc.getContext("2d", { willReadFrequently: true }));
+      const slotReady = [false, false, false, false];
 
       const staticFiltered = rawCanvasesArr.map((rc) =>
         rc ? createFilteredCanvas(rc, filterId, slotW, slotH, { fast: true }) : null
@@ -3101,12 +3107,13 @@
       const overlayImg = c.overlay ? await loadImage(c.overlay) : null;
       const { videos, objectUrls } = await loadClipVideos(clipsArr);
 
+      // Tetap di dalam viewport (bukan -9999px) agar decoder 4 video tidak di-throttle Chrome
       const videoHost = document.createElement("div");
-      videoHost.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0.001;pointer-events:none;";
+      videoHost.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:0.01;pointer-events:none;z-index:1;";
       videos.forEach((v) => {
         if (v) {
           v.muted = true;
-          v.loop = true;
+          v.loop = false; // jangan pernah lompat balik ke t=0 di akhir video
           v.playsInline = true;
           videoHost.appendChild(v);
         }
@@ -3137,6 +3144,43 @@
         });
       }
 
+      // Warm-up: tunggu 4 frame video asli mengalir sebelum recorder.start()
+      function waitVideoWarmedUp(v, targetFrames = 4, timeoutMs = 950) {
+        return new Promise((resolve) => {
+          if (!v) return resolve();
+          let done = false;
+          let seen = 0;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            resolve();
+          };
+          const timer = setTimeout(finish, timeoutMs);
+          const onReady = () => {
+            if (typeof v.requestVideoFrameCallback === "function") {
+              const step = () => {
+                if (done) return;
+                seen++;
+                if (seen >= targetFrames) finish();
+                else v.requestVideoFrameCallback(step);
+              };
+              v.requestVideoFrameCallback(step);
+            } else {
+              setTimeout(finish, 450);
+            }
+          };
+          const p = v.play();
+          if (p && typeof p.then === "function") p.then(onReady).catch(finish);
+          else onReady();
+        });
+      }
+
+      function getSeekTarget(v) {
+        // Skip ~0.35 detik paling awal jika klip cukup panjang agar tidak mulai dari frame blur/transisi
+        return (v && Number.isFinite(v.duration) && v.duration > 2.2) ? 0.35 : 0;
+      }
+
       function drawFrame() {
         ctx.fillStyle = c.bg;
         ctx.fillRect(0, 0, w, h);
@@ -3147,12 +3191,15 @@
         [0, 1, 2, 3].forEach((i) => {
           const v = videos[i];
           if (v && v.readyState >= 2 && !v.seeking) {
-            drawCover(slotCtx, v, 0, 0, slotW, slotH);
+            drawCover(slotCtxs[i], v, 0, 0, slotW, slotH);
             if (filterId && filterId !== "original") {
-              applyPixelFilter(slotCtx, slotW, slotH, filterId, { fast: true });
+              applyPixelFilter(slotCtxs[i], slotW, slotH, filterId, { fast: true });
             }
-            ctx.drawImage(slotCanvas, col1[i].x, col1[i].y, col1[i].w, col1[i].h);
-            ctx.drawImage(slotCanvas, col2[i].x, col2[i].y, col2[i].w, col2[i].h);
+            slotReady[i] = true;
+          }
+          if (slotReady[i]) {
+            ctx.drawImage(slotCanvases[i], col1[i].x, col1[i].y, col1[i].w, col1[i].h);
+            ctx.drawImage(slotCanvases[i], col2[i].x, col2[i].y, col2[i].w, col2[i].h);
           } else if (staticFiltered[i]) {
             ctx.drawImage(staticFiltered[i], col1[i].x, col1[i].y, col1[i].w, col1[i].h);
             ctx.drawImage(staticFiltered[i], col2[i].x, col2[i].y, col2[i].w, col2[i].h);
@@ -3172,15 +3219,32 @@
       }
 
       async function recordOnce(picked) {
-        await Promise.all(videos.map((v) => preseekVideo(v, 0)));
+        slotReady.fill(false);
+        await Promise.all(videos.map((v) => preseekVideo(v, getSeekTarget(v))));
+        await Promise.all(videos.map((v) => waitVideoWarmedUp(v, 4, 950)));
+
+        // Hitung sisa durasi klip terpendek setelah warm-up agar berhenti sebelum EOF
+        const remainingList = videos
+          .filter((v) => v && Number.isFinite(v.duration) && v.duration > 1.0)
+          .map((v) => Math.max(0, v.duration - v.currentTime - END_MARGIN_SEC));
+        const minRemainingSec = remainingList.length > 0 ? Math.min(...remainingList) : 3.8;
+        const stopAfterMs = Math.min(MAX_DURATION_MS, Math.max(1800, Math.floor(minRemainingSec * 1000)));
+        const targetSec = stopAfterMs / 1000;
+
+        // Gambar frame pemanasan saat keempat video sudah benar-benar lancar
         drawFrame();
-        await Promise.all(videos.map((v) => waitVideoPlaying(v, 350)));
 
         const stream = canvas.captureStream(LIVE_FPS);
         const recOptions = picked.mime
           ? { mimeType: picked.mime, videoBitsPerSecond: 2500000 }
           : { videoBitsPerSecond: 2500000 };
-        const recorder = new MediaRecorder(stream, recOptions);
+        let recorder;
+        try {
+          recorder = new MediaRecorder(stream, recOptions);
+        } catch (err) {
+          stream.getTracks().forEach((t) => t.stop());
+          throw err;
+        }
         const chunks = [];
         recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
 
@@ -3216,8 +3280,8 @@
             const actualExt = actualMime.includes("mp4") ? "mp4" : "webm";
             const blob = new Blob(chunks, { type: actualMime });
             const probedDur = await probeVideoBlobDuration(blob);
-            console.log("[LivePhoto]", { actualMime, actualExt, sizeKB: Math.round(blob.size / 1024), framesDrawn, probedDur });
-            resolve({ blob, ext: actualExt, probedDur });
+            console.log("[LivePhoto]", { actualMime, actualExt, sizeKB: Math.round(blob.size / 1024), framesDrawn, probedDur, targetSec });
+            resolve({ blob, ext: actualExt, probedDur, targetSec });
           };
 
           recorder.onerror = (e) => {
@@ -3227,16 +3291,22 @@
             reject(e.error || new Error("Gagal merekam Live Photo."));
           };
 
+          try {
+            recorder.start(500);
+          } catch (err) {
+            stream.getTracks().forEach((t) => t.stop());
+            reject(err);
+            return;
+          }
+          startAt = performance.now();
           drawFrame();
           framesDrawn++;
-          recorder.start(500);
-          startAt = performance.now();
 
           timerId = setInterval(() => {
             if (!active) return;
             drawFrame();
             framesDrawn++;
-            if (performance.now() - startAt >= DURATION_MS + 150) finishRec();
+            if (performance.now() - startAt >= stopAfterMs) finishRec();
           }, frameIntervalMs);
         });
       }
@@ -3248,10 +3318,11 @@
         for (const picked of attempts) {
           try {
             const res = await recordOnce(picked);
+            const minValidSec = Math.max(1.4, res.targetSec * 0.78);
             if (!bestFallback || (Number.isFinite(res.probedDur) && res.probedDur > (bestFallback.probedDur || 0))) {
               bestFallback = res;
             }
-            if (!Number.isFinite(res.probedDur) || res.probedDur >= MIN_VALID_SEC) {
+            if (!Number.isFinite(res.probedDur) || res.probedDur >= minValidSec) {
               return { blob: res.blob, ext: res.ext };
             }
             console.warn("[LivePhoto] Durasi terlalu pendek, retry codec lain:", res.probedDur, res.ext);
