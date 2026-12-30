@@ -105,6 +105,27 @@
     .btn-velvet-primary:hover:not(:disabled) { filter: brightness(1.08); }
     .btn-velvet-primary:active:not(:disabled) { transform: scale(0.98); }
 
+    /* Tombol Post ke Story IG (Gradiasi Ungu Khas Instagram) */
+    .btn-ig-story {
+      background: linear-gradient(135deg, #4f5bd5 0%, #7d35b2 38%, #a6269e 72%, #d62976 100%);
+      border: 1px solid rgba(235, 198, 255, 0.38);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 236, 255, 0.30),
+        0 10px 26px rgba(18, 4, 24, 0.56),
+        0 0 22px rgba(150, 47, 191, 0.30);
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+      transition: transform 0.16s ease, filter 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-ig-story:hover:not(:disabled) {
+      filter: brightness(1.09);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 242, 255, 0.40),
+        0 12px 28px rgba(18, 4, 24, 0.62),
+        0 0 28px rgba(193, 53, 132, 0.40);
+    }
+    .btn-ig-story:active:not(:disabled) { transform: scale(0.98); }
+
     .btn-velvet-pine {
       background: linear-gradient(135deg, #144d37 0%, #1d694c 58%, #27805e 100%);
       border: 1px solid rgba(164, 234, 198, 0.30);
@@ -149,12 +170,13 @@
 
     .mode-pill {
       color: rgba(235, 206, 165, 0.74);
+      border: 1px solid transparent;
       transition: all 0.16s ease;
     }
     .mode-pill.active {
       background: rgba(217, 168, 91, 0.22);
       color: #fde8bc;
-      border: 1px solid rgba(232, 188, 114, 0.5);
+      border-color: rgba(232, 188, 114, 0.5);
     }
 
     /* Efek Salju Lembut */
@@ -318,73 +340,78 @@
       </div>
 
       <!-- ================================================================= -->
-      <!-- PANEL 1: PHOTOSTRIP (2x4) + IG STORY 9:16                         -->
+      <!-- PANEL 1: PHOTOSTRIP (2x4) — ASLI DULU, BARU "DENGAN FRAME"        -->
       <!-- ================================================================= -->
       <div id="panel-strip" class="flex flex-col items-center gap-3.5">
-        <!-- Toggle Story 9:16 vs Asli -->
+        <!-- Toggle Strip Asli vs Dengan Frame -->
         <div class="inline-flex items-center gap-1 p-1 rounded-full bg-[#120405]/80 border border-[#d9a85b]/25 text-[11px] font-semibold">
-          <button id="btn-strip-mode-story" type="button" class="mode-pill active px-3.5 py-1 rounded-full">
-            Frame IG Story 9:16
-          </button>
-          <button id="btn-strip-mode-raw" type="button" class="mode-pill px-3.5 py-1 rounded-full">
+          <button id="btn-strip-mode-raw" type="button" class="mode-pill active px-3.5 py-1 rounded-full">
             Strip Asli
+          </button>
+          <button id="btn-strip-mode-story" type="button" class="mode-pill px-3.5 py-1 rounded-full">
+            Dengan Frame
           </button>
         </div>
 
         <!-- Loading Placeholder -->
-        <div id="strip-loading" class="w-full max-w-[310px] aspect-[9/16] rounded-[22px] bg-[#140506]/80 border border-[#d9a85b]/25 flex flex-col items-center justify-center p-6 text-center gap-3">
+        <div id="strip-loading" class="w-full max-w-[290px] aspect-[2/3] rounded-2xl bg-[#140506]/80 border border-[#d9a85b]/25 flex flex-col items-center justify-center p-6 text-center gap-3">
           <div class="w-9 h-9 border-4 border-[#d9a85b] border-t-transparent rounded-full animate-spin"></div>
           <p class="text-xs text-[#e8d5c2]/85">Menyiapkan Photostrip HD...</p>
         </div>
 
-        <!-- Preview Frame IG Story 9:16 (Canvas Render HD) -->
-        <div id="strip-story-preview-wrap" class="hidden w-full flex flex-col items-center">
-          <canvas id="strip-story-preview-canvas" width="540" height="960" class="w-full max-w-[310px] h-auto aspect-[9/16] rounded-[22px] border border-[#e6b96d]/55 shadow-[0_22px_48px_rgba(0,0,0,0.72)] bg-[#140405] block"></canvas>
-        </div>
-
-        <!-- Preview Strip Asli -->
+        <!-- Preview Strip Asli (Default) -->
         <div id="strip-raw-preview-wrap" class="hidden w-full flex flex-col items-center">
           <img id="strip-raw-img" alt="Photostrip HD" class="w-full max-w-[290px] aspect-[2/3] object-contain rounded-2xl border border-[#e6b96d]/45 shadow-2xl bg-[#100405]" />
         </div>
 
+        <!-- Preview Dengan Frame IG Story 9:16 (Canvas Render HD) -->
+        <div id="strip-story-preview-wrap" class="hidden w-full flex flex-col items-center">
+          <canvas id="strip-story-preview-canvas" width="540" height="960" class="w-full max-w-[310px] h-auto aspect-[9/16] rounded-[22px] border border-[#e6b96d]/55 shadow-[0_22px_48px_rgba(0,0,0,0.72)] bg-[#140405] block"></canvas>
+        </div>
+
         <!-- Action Buttons Photostrip -->
         <div class="w-full flex flex-col gap-2.5 mt-1">
-          <button id="btn-share-strip-story" type="button" disabled class="w-full py-3.5 px-4 rounded-2xl btn-velvet-primary font-bold text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+          <button id="btn-share-strip-story" type="button" disabled class="w-full py-3.5 px-4 rounded-2xl btn-ig-story font-bold text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
               <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
               <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
             </svg>
-            <span id="btn-share-strip-story-label">Post / Simpan Frame IG Story (9:16)</span>
+            <span id="btn-share-strip-story-label">Post ke Story IG</span>
           </button>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-download-strip-story" type="button" disabled class="py-2.5 px-3 rounded-xl btn-velvet-pine text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed">
-              Unduh Story 9:16
-            </button>
-            <button id="btn-download-strip-raw" type="button" disabled class="py-2.5 px-3 rounded-xl btn-velvet-ghost text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed">
+          <div class="w-full">
+            <button id="btn-download-strip-raw" type="button" disabled class="w-full py-2.5 px-3 rounded-xl btn-velvet-ghost text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed">
               Unduh Strip Asli
+            </button>
+            <button id="btn-download-strip-story" type="button" disabled class="hidden w-full py-2.5 px-3 rounded-xl btn-velvet-pine text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed">
+              Unduh Story
             </button>
           </div>
         </div>
       </div>
 
       <!-- ================================================================= -->
-      <!-- PANEL 2: LIVE PHOTO + IG STORY 9:16 VIDEO                         -->
+      <!-- PANEL 2: LIVE PHOTO — ASLI DULU, BARU "DENGAN FRAME"              -->
       <!-- ================================================================= -->
       <div id="panel-live" class="hidden flex-col items-center gap-3.5">
         <div class="inline-flex items-center gap-1 p-1 rounded-full bg-[#120405]/80 border border-[#d9a85b]/25 text-[11px] font-semibold">
-          <button id="btn-live-mode-story" type="button" class="mode-pill active px-3.5 py-1 rounded-full">
-            Frame IG Story 9:16
-          </button>
-          <button id="btn-live-mode-raw" type="button" class="mode-pill px-3.5 py-1 rounded-full">
+          <button id="btn-live-mode-raw" type="button" class="mode-pill active px-3.5 py-1 rounded-full">
             Video Asli
+          </button>
+          <button id="btn-live-mode-story" type="button" class="mode-pill px-3.5 py-1 rounded-full">
+            Dengan Frame
           </button>
         </div>
 
-        <div id="live-loading" class="w-full max-w-[310px] aspect-[9/16] rounded-[22px] bg-[#140506]/80 border border-[#d9a85b]/25 flex flex-col items-center justify-center p-6 text-center gap-3">
+        <div id="live-loading" class="w-full max-w-[290px] aspect-[2/3] rounded-2xl bg-[#140506]/80 border border-[#d9a85b]/25 flex flex-col items-center justify-center p-6 text-center gap-3">
           <div class="w-9 h-9 border-4 border-[#d9a85b] border-t-transparent rounded-full animate-spin"></div>
           <p class="text-xs text-[#e8d5c2]/85 leading-relaxed">Video Live Photo sedang diunggah dari booth. Halaman akan otomatis memuat saat siap...</p>
+        </div>
+
+        <!-- Preview Live Photo Asli (Default) -->
+        <div id="live-raw-wrap" class="hidden w-full flex flex-col items-center">
+          <video id="live-video-raw" controls autoplay loop muted playsinline crossorigin="anonymous" class="w-full max-w-[290px] aspect-[2/3] rounded-2xl border border-[#e6b96d]/45 shadow-2xl bg-black object-contain"></video>
         </div>
 
         <!-- Preview Live Photo di dalam Frame Story 9:16 -->
@@ -398,8 +425,10 @@
             <span class="px-2.5 py-0.5 rounded-full text-[8px] uppercase tracking-[0.2em] font-bold border border-[#f2d399]/40 bg-black/25 text-[#f7e1b5]">
               Christmas Photobooth • @remajaraha
             </span>
-            <img src="./frames/unwrapped-title.png" alt="Unwrapped: The Gift of Jesus" class="story-title-logo h-9 object-contain mt-1.5 drop-shadow" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-            <p class="hidden font-velvet-serif italic text-lg font-bold text-[#f7dfab] mt-1">Unwrapped: The Gift of Jesus</p>
+            <div class="w-full flex items-center justify-center mt-2 px-4 min-h-[2.75rem]">
+              <img src="./frames/unwrapped-title.png" alt="Unwrapped: The Gift of Jesus" class="story-title-logo max-w-full max-h-11 w-auto h-auto object-contain object-center drop-shadow" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+              <p class="hidden font-velvet-serif italic text-lg font-bold text-[#f7dfab] leading-tight">Unwrapped: The Gift of Jesus</p>
+            </div>
           </div>
 
           <div class="relative z-10 my-1.5 w-[78%] aspect-[2/3] rounded-xl p-1.5 bg-black/35 border border-[#e6b96d]/65 shadow-[0_14px_30px_rgba(0,0,0,0.65)] flex items-center justify-center overflow-hidden">
@@ -416,11 +445,6 @@
           </div>
         </div>
 
-        <!-- Preview Live Photo Asli -->
-        <div id="live-raw-wrap" class="hidden w-full flex flex-col items-center">
-          <video id="live-video-raw" controls autoplay loop muted playsinline crossorigin="anonymous" class="w-full max-w-[290px] aspect-[2/3] rounded-2xl border border-[#e6b96d]/45 shadow-2xl bg-black object-contain"></video>
-        </div>
-
         <!-- Progress Bar Render Video Story 9:16 -->
         <div id="live-render-progress-box" class="hidden w-full rounded-xl bg-[#140506]/85 border border-[#e6b96d]/40 p-3">
           <div class="flex items-center justify-between text-[11px] font-semibold text-[#fae3ba] mb-1.5">
@@ -434,42 +458,47 @@
 
         <!-- Action Buttons Live Photo -->
         <div class="w-full flex flex-col gap-2.5 mt-1">
-          <button id="btn-share-live-story" type="button" disabled class="w-full py-3.5 px-4 rounded-2xl btn-velvet-primary font-bold text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+          <button id="btn-share-live-story" type="button" disabled class="w-full py-3.5 px-4 rounded-2xl btn-ig-story font-bold text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
               <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
               <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
             </svg>
-            <span>Post / Simpan Video Story (9:16)</span>
+            <span id="btn-share-live-story-label">Post ke Story IG</span>
           </button>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-download-live-story" type="button" disabled class="py-2.5 px-3 rounded-xl btn-velvet-pine text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed">
-              Unduh Story 9:16
-            </button>
-            <button id="btn-download-live-raw" type="button" disabled class="py-2.5 px-3 rounded-xl btn-velvet-ghost text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed">
+          <div class="w-full">
+            <button id="btn-download-live-raw" type="button" disabled class="w-full py-2.5 px-3 rounded-xl btn-velvet-ghost text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed">
               Unduh Live Asli
+            </button>
+            <button id="btn-download-live-story" type="button" disabled class="hidden w-full py-2.5 px-3 rounded-xl btn-velvet-pine text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed">
+              Unduh Story
             </button>
           </div>
         </div>
       </div>
 
       <!-- ================================================================= -->
-      <!-- PANEL 3: MONTAGE FULLSCREEN + IG STORY 9:16 VIDEO                 -->
+      <!-- PANEL 3: MONTAGE FULLSCREEN — ASLI DULU, BARU "DENGAN FRAME"      -->
       <!-- ================================================================= -->
       <div id="panel-montage" class="hidden flex-col items-center gap-3.5">
         <div class="inline-flex items-center gap-1 p-1 rounded-full bg-[#120405]/80 border border-[#d9a85b]/25 text-[11px] font-semibold">
-          <button id="btn-montage-mode-story" type="button" class="mode-pill active px-3.5 py-1 rounded-full">
-            Frame IG Story 9:16
-          </button>
-          <button id="btn-montage-mode-raw" type="button" class="mode-pill px-3.5 py-1 rounded-full">
+          <button id="btn-montage-mode-raw" type="button" class="mode-pill active px-3.5 py-1 rounded-full">
             Video Asli (3:2)
+          </button>
+          <button id="btn-montage-mode-story" type="button" class="mode-pill px-3.5 py-1 rounded-full">
+            Dengan Frame
           </button>
         </div>
 
-        <div id="montage-loading" class="w-full max-w-[310px] aspect-[9/16] rounded-[22px] bg-[#140506]/80 border border-[#d9a85b]/25 flex flex-col items-center justify-center p-6 text-center gap-3">
+        <div id="montage-loading" class="w-full aspect-[3/2] rounded-2xl bg-[#140506]/80 border border-[#d9a85b]/25 flex flex-col items-center justify-center p-6 text-center gap-3">
           <div class="w-9 h-9 border-4 border-[#d9a85b] border-t-transparent rounded-full animate-spin"></div>
           <p class="text-xs text-[#e8d5c2]/85 leading-relaxed">Video Montage 4 Pose sedang dirender di booth. Halaman akan otomatis memuat saat siap...</p>
+        </div>
+
+        <!-- Preview Montage Asli (Default) -->
+        <div id="montage-raw-wrap" class="hidden w-full flex flex-col items-center">
+          <video id="montage-video-raw" controls autoplay loop muted playsinline crossorigin="anonymous" class="w-full aspect-[3/2] rounded-2xl border border-[#e6b96d]/45 shadow-2xl bg-black object-contain"></video>
         </div>
 
         <!-- Preview Montage di dalam Frame Story 9:16 -->
@@ -483,8 +512,10 @@
             <span class="px-2.5 py-0.5 rounded-full text-[8px] uppercase tracking-[0.2em] font-bold border border-[#f2d399]/40 bg-black/25 text-[#f7e1b5]">
               Christmas Photobooth • @remajaraha
             </span>
-            <img src="./frames/unwrapped-title.png" alt="Unwrapped: The Gift of Jesus" class="story-title-logo h-11 object-contain mt-2.5 drop-shadow" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-            <p class="hidden font-velvet-serif italic text-xl font-bold text-[#f7dfab] mt-2">Unwrapped: The Gift of Jesus</p>
+            <div class="w-full flex items-center justify-center mt-2.5 px-4 min-h-[3.25rem]">
+              <img src="./frames/unwrapped-title.png" alt="Unwrapped: The Gift of Jesus" class="story-title-logo max-w-full max-h-12 w-auto h-auto object-contain object-center drop-shadow" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+              <p class="hidden font-velvet-serif italic text-xl font-bold text-[#f7dfab] leading-tight">Unwrapped: The Gift of Jesus</p>
+            </div>
             <span class="mt-2 px-3 py-0.5 rounded-full bg-black/35 border border-[#e8c387]/40 text-[8.5px] font-bold tracking-[0.22em] uppercase text-[#fae3ba]">
               ✦ Christmas Montage ✦
             </span>
@@ -506,11 +537,6 @@
           </div>
         </div>
 
-        <!-- Preview Montage Asli -->
-        <div id="montage-raw-wrap" class="hidden w-full flex flex-col items-center">
-          <video id="montage-video-raw" controls autoplay loop muted playsinline crossorigin="anonymous" class="w-full aspect-[3/2] rounded-2xl border border-[#e6b96d]/45 shadow-2xl bg-black object-contain"></video>
-        </div>
-
         <!-- Progress Bar Render Video Story 9:16 -->
         <div id="montage-render-progress-box" class="hidden w-full rounded-xl bg-[#140506]/85 border border-[#e6b96d]/40 p-3">
           <div class="flex items-center justify-between text-[11px] font-semibold text-[#fae3ba] mb-1.5">
@@ -524,21 +550,21 @@
 
         <!-- Action Buttons Montage -->
         <div class="w-full flex flex-col gap-2.5 mt-1">
-          <button id="btn-share-montage-story" type="button" disabled class="w-full py-3.5 px-4 rounded-2xl btn-velvet-primary font-bold text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+          <button id="btn-share-montage-story" type="button" disabled class="w-full py-3.5 px-4 rounded-2xl btn-ig-story font-bold text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
               <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
               <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
             </svg>
-            <span>Post / Simpan Montage Story (9:16)</span>
+            <span id="btn-share-montage-story-label">Post ke Story IG</span>
           </button>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-download-montage-story" type="button" disabled class="py-2.5 px-3 rounded-xl btn-velvet-pine text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed">
-              Unduh Story 9:16
-            </button>
-            <button id="btn-download-montage-raw" type="button" disabled class="py-2.5 px-3 rounded-xl btn-velvet-ghost text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed">
+          <div class="w-full">
+            <button id="btn-download-montage-raw" type="button" disabled class="w-full py-2.5 px-3 rounded-xl btn-velvet-ghost text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed">
               Unduh Montage Asli
+            </button>
+            <button id="btn-download-montage-story" type="button" disabled class="hidden w-full py-2.5 px-3 rounded-xl btn-velvet-pine text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed">
+              Unduh Story
             </button>
           </div>
         </div>
@@ -565,7 +591,7 @@
         @remajaraha
       </p>
       <p class="text-xs text-[#f9ead2]/85 mb-3">
-        Semua hasil (Photostrip, Live Photo &amp; Montage) sudah dilengkapi frame IG Story 9:16 sesuai tema pilihanmu!
+        Semua hasil (Photostrip, Live Photo &amp; Montage) sudah dilengkapi pilihan Dengan Frame IG Story 9:16 sesuai tema pilihanmu!
       </p>
       <button id="btn-copy-ig" type="button" class="px-5 py-2 rounded-full btn-velvet-ghost text-xs font-bold">
         Salin @remajaraha
@@ -619,7 +645,7 @@
         textMuted: "#efd7b8",
         pillBg: "rgba(86, 20, 18, 0.85)",
         cardBg: "rgba(20, 5, 6, 0.62)",
-        storyOverlay: "" // opsional: "./frames/story-frame1.png"
+        storyOverlay: ""
       },
       "tema-2": {
         name: "Yellow Theme",
@@ -684,7 +710,7 @@
     };
 
     // =========================================================================
-    // 3. STATE HALAMAN
+    // 3. STATE HALAMAN (DEFAULT: HASIL MURNI / ASLI)
     // =========================================================================
     const params = new URLSearchParams(window.location.search);
     const SESSION_ID = (params.get("id") || "").trim();
@@ -694,11 +720,11 @@
     const appState = {
       demoMode: false,
       activeTab: "strip",
-      stripMode: "story",
-      liveMode: "story",
-      montageMode: "story",
-      stripFile: null,      // { name, fileId, viewUrls[], downloadUrl, loadedImg }
-      photoFiles: [],       // array of { index, name, fileId, viewUrls[], downloadUrl }
+      stripMode: "raw",
+      liveMode: "raw",
+      montageMode: "raw",
+      stripFile: null,
+      photoFiles: [],
       liveUrl: "",
       liveExt: "mp4",
       montageUrl: "",
@@ -706,8 +732,8 @@
       titleLogoImg: null,
       storyOverlayImg: null,
       cachedStripStoryBlob: null,
-      cachedLiveStory: null,     // { blob, ext }
-      cachedMontageStory: null,  // { blob, ext }
+      cachedLiveStory: null,
+      cachedMontageStory: null,
       isRenderingVideo: false,
       pollTimer: null,
       pollCount: 0,
@@ -715,7 +741,7 @@
     };
 
     // =========================================================================
-    // 4. UTILITAS UI, SALJU, TOAST, & LOADER GAMBAR
+    // 4. UTILITAS UI, SALJU, TOAST, TRIM LOGO, & LOADER GAMBAR
     // =========================================================================
     function initSnow() {
       const container = document.getElementById("snow-container");
@@ -768,6 +794,44 @@
       });
     }
 
+    // Pangkas area transparan berlebih di sekitar logo PNG agar selalu presisi di tengah frame
+    function trimTransparentImage(img) {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) return { source: img, dataUrl: "" };
+        const tmp = document.createElement("canvas");
+        tmp.width = w;
+        tmp.height = h;
+        const tctx = tmp.getContext("2d", { willReadFrequently: true });
+        tctx.drawImage(img, 0, 0);
+        const pixels = tctx.getImageData(0, 0, w, h).data;
+
+        let minX = w, minY = h, maxX = -1, maxY = -1;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            if (pixels[(y * w + x) * 4 + 3] > 12) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX < minX || maxY < minY) return { source: img, dataUrl: "" };
+
+        const cw = maxX - minX + 1;
+        const ch = maxY - minY + 1;
+        const out = document.createElement("canvas");
+        out.width = cw;
+        out.height = ch;
+        out.getContext("2d").drawImage(img, minX, minY, cw, ch, 0, 0, cw, ch);
+        return { source: out, dataUrl: out.toDataURL("image/png") };
+      } catch (e) {
+        return { source: img, dataUrl: "" };
+      }
+    }
+
     async function loadImageFromCandidates(urls, requireCors = true) {
       for (const u of urls) {
         if (!u) continue;
@@ -813,7 +877,6 @@
       const viewUrls = [];
       if (rawUrl) viewUrls.push(rawUrl);
       if (fileId) {
-        // lh3.googleusercontent.com mendukung CORS (crossOrigin="anonymous") untuk Canvas 9:16!
         viewUrls.push(`https://lh3.googleusercontent.com/d/${fileId}=s2048`);
         viewUrls.push(`https://drive.google.com/thumbnail?id=${fileId}&sz=w2000`);
         viewUrls.push(`https://drive.google.com/uc?export=view&id=${fileId}`);
@@ -837,7 +900,6 @@
           typeof v === "string" ? { name: k, url: v } : { name: k, ...v }
         );
       } else {
-        // Format kunci langsung: { strip, stripUrl, photo1, photos: [...] }
         if (json.strip) rawList.push(typeof json.strip === "string" ? { name: "strip.png", url: json.strip } : { name: "strip.png", ...json.strip });
         if (json.stripUrl) rawList.push({ name: "strip.png", url: json.stripUrl });
         if (Array.isArray(json.photos)) {
@@ -906,7 +968,6 @@
       ctx.drawImage(media, sx, sy, sw, sh, x, y, w, h);
     }
 
-    // Buat lapisan background statis 9:16 sekali saja agar render video 24fps super cepat & mulus!
     function buildStoryBackdropCanvas(w, h, kind, theme) {
       const bg = document.createElement("canvas");
       bg.width = w;
@@ -935,7 +996,7 @@
       ctx.fillStyle = botGlow;
       ctx.fillRect(0, 0, w, h);
 
-      // 3. Partikel salju & sparkle deterministik (stabil, tidak berkedip di video)
+      // 3. Partikel salju & sparkle deterministik
       const sparkles = [
         [0.10, 0.08, 12], [0.89, 0.09, 14], [0.14, 0.20, 8], [0.86, 0.22, 9],
         [0.08, 0.45, 9], [0.92, 0.48, 11], [0.11, 0.76, 10], [0.89, 0.78, 13],
@@ -955,7 +1016,7 @@
         ctx.fill();
       }
 
-      // 4. Bingkai emas ganda (double foil hairline)
+      // 4. Bingkai emas ganda
       const m1 = 36 * s;
       const m2 = 54 * s;
       drawRoundRectPath(ctx, m1, m1, w - m1 * 2, h - m1 * 2, 34 * s);
@@ -987,7 +1048,7 @@
         ctx.stroke();
       });
 
-      // 5. Header Atas: Badge + Logo Unwrapped PNG
+      // 5. Header Atas: Badge + Logo Unwrapped (terpusat secara vertikal & horizontal)
       const badgeW = 630 * s;
       const badgeH = 54 * s;
       const badgeX = (w - badgeW) / 2;
@@ -1006,25 +1067,28 @@
       ctx.textBaseline = "middle";
       ctx.fillText("CHRISTMAS PHOTOBOOTH  •  @REMAJARAHA", w / 2, badgeY + badgeH / 2 + 1 * s);
 
-      const logoTopY = badgeY + badgeH + (kind === "montage" ? 42 : 24) * s;
+      const zoneTop = badgeY + badgeH;
+      const zoneBottom = kind === "montage" ? 442 * s : 314 * s;
+      const zoneHeight = zoneBottom - zoneTop;
+      const zoneCenterY = zoneTop + zoneHeight / 2;
+
       if (appState.titleLogoImg && appState.titleLogoImg.width > 0) {
-        const maxLW = (kind === "montage" ? 720 : 620) * s;
-        const maxLH = (kind === "montage" ? 158 : 118) * s;
+        const maxLW = (kind === "montage" ? 700 : 620) * s;
+        const maxLH = zoneHeight * (kind === "montage" ? 0.66 : 0.72);
         const ratio = Math.min(maxLW / appState.titleLogoImg.width, maxLH / appState.titleLogoImg.height);
         const lw = appState.titleLogoImg.width * ratio;
         const lh = appState.titleLogoImg.height * ratio;
         ctx.save();
         ctx.shadowColor = "rgba(0,0,0,0.45)";
         ctx.shadowBlur = 18 * s;
-        ctx.drawImage(appState.titleLogoImg, (w - lw) / 2, logoTopY, lw, lh);
+        ctx.drawImage(appState.titleLogoImg, (w - lw) / 2, zoneCenterY - lh / 2, lw, lh);
         ctx.restore();
       } else {
         ctx.fillStyle = theme.accent;
         ctx.font = `italic 700 ${62 * s}px 'Cormorant Garamond', Georgia, serif`;
-        ctx.fillText("Unwrapped: The Gift of Jesus", w / 2, logoTopY + 56 * s);
+        ctx.fillText("Unwrapped: The Gift of Jesus", w / 2, zoneCenterY);
       }
 
-      // Label kecil jenis konten (khusus montage di atas bingkai)
       if (kind === "montage") {
         const subY = 442 * s;
         const subW = 430 * s;
@@ -1041,7 +1105,7 @@
         ctx.fillText("✦  CHRISTMAS MONTAGE  ✦", w / 2, subY + subH / 2 + 1 * s);
       }
 
-      // 6. Footer Bawah: Quotes / Merry Christmas / @REMAJARAHA
+      // 6. Footer Bawah
       const divY = (kind === "montage" ? 1488 : 1644) * s;
       const divGrad = ctx.createLinearGradient(w * 0.2, divY, w * 0.8, divY);
       divGrad.addColorStop(0, "rgba(230,185,109,0)");
@@ -1089,14 +1153,12 @@
     function getStoryMediaRect(w, h, kind) {
       const s = w / 1080;
       if (kind === "montage") {
-        // Video 3:2 lebar elegan di tengah 9:16
         const mw = 924 * s;
-        const mh = mw * (2 / 3); // 616 * s
+        const mh = mw * (2 / 3);
         return { x: (w - mw) / 2, y: 556 * s, w: mw, h: mh, pad: 18 * s, radius: 26 * s };
       }
-      // Photostrip & Live Photo (rasio 2:3)
       const mw = 816 * s;
-      const mh = mw * 1.5; // 1224 * s
+      const mh = mw * 1.5;
       return { x: (w - mw) / 2, y: 332 * s, w: mw, h: mh, pad: 18 * s, radius: 28 * s };
     }
 
@@ -1106,7 +1168,6 @@
 
       const rect = getStoryMediaRect(w, h, kind);
 
-      // Bingkai kartu luar dengan bayangan
       ctx.save();
       ctx.shadowColor = "rgba(0, 0, 0, 0.70)";
       ctx.shadowBlur = 46 * s;
@@ -1116,13 +1177,11 @@
       ctx.fill();
       ctx.restore();
 
-      // Garis emas bingkai kartu
       drawRoundRectPath(ctx, rect.x - rect.pad, rect.y - rect.pad, rect.w + rect.pad * 2, rect.h + rect.pad * 2, rect.radius);
       ctx.strokeStyle = theme.borderOuter;
       ctx.lineWidth = 3.2 * s;
       ctx.stroke();
 
-      // Isi media (ter-clip membulat rapi)
       ctx.save();
       drawRoundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, rect.radius - 10 * s);
       ctx.clip();
@@ -1133,7 +1192,6 @@
       }
       ctx.restore();
 
-      // Badge mungil khusus Live Photo di kanan atas bingkai
       if (kind === "live") {
         const bw = 180 * s;
         const bh = 42 * s;
@@ -1153,13 +1211,11 @@
         ctx.fillText("✦ LIVE PHOTO", bx + bw / 2, by + bh / 2 + 1 * s);
       }
 
-      // Overlay PNG kustom jika user mengisinya di STORY_THEMES[...].storyOverlay
       if (appState.storyOverlayImg && appState.storyOverlayImg.width > 0) {
         ctx.drawImage(appState.storyOverlayImg, 0, 0, w, h);
       }
     }
 
-    // Render Photostrip 9:16 HD (1080x1920) -> Blob JPEG berkualitas tinggi
     async function generateStripStoryBlob() {
       if (appState.cachedStripStoryBlob) return appState.cachedStripStoryBlob;
       if (!appState.stripFile || !appState.stripFile.loadedImg) {
@@ -1179,6 +1235,36 @@
       return blob;
     }
 
+    async function getRawStripBlob() {
+      if (!appState.stripFile) throw new Error("Photostrip belum tersedia.");
+      for (const u of appState.stripFile.viewUrls) {
+        if (!u) continue;
+        try {
+          const resp = await fetch(u, { mode: "cors" });
+          if (resp.ok) {
+            const b = await resp.blob();
+            if (b && b.size > 256) return b;
+          }
+        } catch (e) {}
+      }
+      if (appState.stripFile.loadedImg) {
+        const img = appState.stripFile.loadedImg;
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth || img.width;
+        c.height = img.naturalHeight || img.height;
+        c.getContext("2d").drawImage(img, 0, 0);
+        const blob = await new Promise((resolve) => c.toBlob(resolve, "image/png"));
+        if (blob) return blob;
+      }
+      throw new Error("Gagal mengambil file Strip Asli.");
+    }
+
+    async function fetchRemoteBlob(url) {
+      const resp = await fetch(url, { mode: "cors" });
+      if (!resp.ok) throw new Error("Gagal memuat file video.");
+      return await resp.blob();
+    }
+
     function pickVideoMime() {
       const candidates = [
         { mime: "video/mp4;codecs=avc1.42E01E", ext: "mp4" },
@@ -1195,7 +1281,6 @@
       return { mime: "", ext: "mp4" };
     }
 
-    // Render Video Story 9:16 (720x1280 @ 24fps) untuk Live Photo maupun Montage
     async function generateVideoStoryBlob(kind, videoUrl, onProgress) {
       if (kind === "live" && appState.cachedLiveStory) return appState.cachedLiveStory;
       if (kind === "montage" && appState.cachedMontageStory) return appState.cachedMontageStory;
@@ -1208,7 +1293,6 @@
       const ctx = canvas.getContext("2d");
       const backdrop = buildStoryBackdropCanvas(w, h, kind, ACTIVE_THEME);
 
-      // Fetch video sebagai blob dulu agar bebas masalah CORS & seek lebih responsif
       onProgress(5, "Mengunduh video sumber...");
       let sourceUrl = videoUrl;
       let tempObjUrl = "";
@@ -1262,7 +1346,7 @@
         const now = performance.now();
         const elapsed = now - startAt;
         const pct = Math.min(98, Math.round(10 + (elapsed / targetMs) * 88));
-        onProgress(pct, `Merender Frame Story 9:16...`);
+        onProgress(pct, "Merender Frame Story 9:16...");
 
         if (elapsed >= targetMs + 120 || vid.ended) {
           active = false;
@@ -1380,7 +1464,6 @@
       if (!SESSION_ID) return {};
       const found = { liveUrl: "", liveExt: "mp4", montageUrl: "", montageExt: "mp4" };
 
-      // 1. Coba list folder sesi di Supabase bucket "sessions"
       try {
         const { data, error } = await supabaseClient.storage.from(SUPABASE_BUCKET).list(SESSION_ID, { limit: 20 });
         if (!error && Array.isArray(data) && data.length > 0) {
@@ -1399,7 +1482,6 @@
         }
       } catch (e) {}
 
-      // 2. Fallback probe HEAD langsung bila list() dibatasi policy
       const probe = async (base) => {
         for (const ext of ["mp4", "webm"]) {
           const pub = supabaseClient.storage.from(SUPABASE_BUCKET).getPublicUrl(`${SESSION_ID}/${base}.${ext}`).data.publicUrl;
@@ -1425,7 +1507,6 @@
     async function renderStripPreviewUI() {
       if (!appState.stripFile) return;
 
-      // Muat gambar strip dengan prioritas CORS-safe agar bisa dirender ke frame IG Story 9:16
       let loaded = await loadImageFromCandidates(appState.stripFile.viewUrls, true);
       if (!loaded) {
         loaded = await loadImageFromCandidates(appState.stripFile.viewUrls, false);
@@ -1527,13 +1608,13 @@
 
       if (appState.demoMode) {
         dot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
-        txt.textContent = "Mode Preview Demo aktif — Frame IG Story 9:16 siap dicoba!";
+        txt.textContent = "Mode Preview Demo aktif — Strip Asli & Dengan Frame siap dicoba!";
         return;
       }
 
       if (totalReady >= 7) {
         dot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
-        txt.textContent = "Semua 7 file HD siap diunduh & di-post ke IG Story!";
+        txt.textContent = "Semua 7 file HD siap diunduh & di-post ke Story IG!";
         if (appState.pollTimer) {
           clearInterval(appState.pollTimer);
           appState.pollTimer = null;
@@ -1551,7 +1632,6 @@
         fetchSupabaseVideos()
       ]);
 
-      // Pisahkan strip.png dan photo1..4.png
       const stripFound = driveFiles.find((f) => f.name.toLowerCase().includes("strip"));
       if (stripFound && (!appState.stripFile || !appState.stripFile.loadedImg)) {
         appState.stripFile = stripFound;
@@ -1579,7 +1659,7 @@
     }
 
     // =========================================================================
-    // 8. TAB, MODE PREVIEW, MODAL & MODE DEMO
+    // 8. TAB, MODE PREVIEW (ASLI <-> DENGAN FRAME), TOMBOL UNDUH, & MODE DEMO
     // =========================================================================
     function setActiveTab(tab) {
       appState.activeTab = tab;
@@ -1599,30 +1679,46 @@
     }
 
     function updateStripModeUI() {
+      const isStory = appState.stripMode === "story";
+      document.getElementById("btn-strip-mode-raw").classList.toggle("active", !isStory);
+      document.getElementById("btn-strip-mode-story").classList.toggle("active", isStory);
+
+      // Tampilkan "Unduh Story" saat di Dengan Frame, sebaliknya "Unduh Strip Asli"
+      document.getElementById("btn-download-strip-story").classList.toggle("hidden", !isStory);
+      document.getElementById("btn-download-strip-raw").classList.toggle("hidden", isStory);
+
       const hasStrip = Boolean(appState.stripFile && appState.stripFile.loadedImg);
-      document.getElementById("btn-strip-mode-story").classList.toggle("active", appState.stripMode === "story");
-      document.getElementById("btn-strip-mode-raw").classList.toggle("active", appState.stripMode === "raw");
       if (!hasStrip) return;
-      document.getElementById("strip-story-preview-wrap").classList.toggle("hidden", appState.stripMode !== "story");
-      document.getElementById("strip-raw-preview-wrap").classList.toggle("hidden", appState.stripMode !== "raw");
+      document.getElementById("strip-story-preview-wrap").classList.toggle("hidden", !isStory);
+      document.getElementById("strip-raw-preview-wrap").classList.toggle("hidden", isStory);
     }
 
     function updateLiveModeUI() {
+      const isStory = appState.liveMode === "story";
+      document.getElementById("btn-live-mode-raw").classList.toggle("active", !isStory);
+      document.getElementById("btn-live-mode-story").classList.toggle("active", isStory);
+
+      document.getElementById("btn-download-live-story").classList.toggle("hidden", !isStory);
+      document.getElementById("btn-download-live-raw").classList.toggle("hidden", isStory);
+
       const hasLive = Boolean(appState.liveUrl);
-      document.getElementById("btn-live-mode-story").classList.toggle("active", appState.liveMode === "story");
-      document.getElementById("btn-live-mode-raw").classList.toggle("active", appState.liveMode === "raw");
       if (!hasLive) return;
-      document.getElementById("live-story-stage").classList.toggle("hidden", appState.liveMode !== "story");
-      document.getElementById("live-raw-wrap").classList.toggle("hidden", appState.liveMode !== "raw");
+      document.getElementById("live-story-stage").classList.toggle("hidden", !isStory);
+      document.getElementById("live-raw-wrap").classList.toggle("hidden", isStory);
     }
 
     function updateMontageModeUI() {
+      const isStory = appState.montageMode === "story";
+      document.getElementById("btn-montage-mode-raw").classList.toggle("active", !isStory);
+      document.getElementById("btn-montage-mode-story").classList.toggle("active", isStory);
+
+      document.getElementById("btn-download-montage-story").classList.toggle("hidden", !isStory);
+      document.getElementById("btn-download-montage-raw").classList.toggle("hidden", isStory);
+
       const hasMontage = Boolean(appState.montageUrl);
-      document.getElementById("btn-montage-mode-story").classList.toggle("active", appState.montageMode === "story");
-      document.getElementById("btn-montage-mode-raw").classList.toggle("active", appState.montageMode === "raw");
       if (!hasMontage) return;
-      document.getElementById("montage-story-stage").classList.toggle("hidden", appState.montageMode !== "story");
-      document.getElementById("montage-raw-wrap").classList.toggle("hidden", appState.montageMode !== "raw");
+      document.getElementById("montage-story-stage").classList.toggle("hidden", !isStory);
+      document.getElementById("montage-raw-wrap").classList.toggle("hidden", isStory);
     }
 
     function openPhotoModal(item) {
@@ -1637,7 +1733,6 @@
       document.getElementById("main-gallery-card").classList.remove("hidden");
       document.getElementById("session-id-pill").textContent = "DEMO-PREVIEW";
 
-      // Buat contoh strip 2:3 sintetis agar user bisa langsung uji ekspor Story 9:16
       const c = document.createElement("canvas");
       c.width = 720;
       c.height = 1080;
@@ -1688,25 +1783,32 @@
       btn.onclick = () => setActiveTab(btn.dataset.tab);
     });
 
-    document.getElementById("btn-strip-mode-story").onclick = () => { appState.stripMode = "story"; updateStripModeUI(); };
     document.getElementById("btn-strip-mode-raw").onclick = () => { appState.stripMode = "raw"; updateStripModeUI(); };
-    document.getElementById("btn-live-mode-story").onclick = () => { appState.liveMode = "story"; updateLiveModeUI(); };
+    document.getElementById("btn-strip-mode-story").onclick = () => { appState.stripMode = "story"; updateStripModeUI(); };
     document.getElementById("btn-live-mode-raw").onclick = () => { appState.liveMode = "raw"; updateLiveModeUI(); };
-    document.getElementById("btn-montage-mode-story").onclick = () => { appState.montageMode = "story"; updateMontageModeUI(); };
+    document.getElementById("btn-live-mode-story").onclick = () => { appState.liveMode = "story"; updateLiveModeUI(); };
     document.getElementById("btn-montage-mode-raw").onclick = () => { appState.montageMode = "raw"; updateMontageModeUI(); };
+    document.getElementById("btn-montage-mode-story").onclick = () => { appState.montageMode = "story"; updateMontageModeUI(); };
 
-    // Share & Download Photostrip Story 9:16
+    // Share & Download Photostrip (ikuti mode aktif saat tekan "Post ke Story IG")
     async function handleStripStoryAction(preferShare) {
       const btn = document.getElementById("btn-share-strip-story");
       const lbl = document.getElementById("btn-share-strip-story-label");
       const oldText = lbl.textContent;
+      const useStoryFrame = !preferShare || appState.stripMode === "story";
+
       btn.disabled = true;
-      lbl.textContent = "Menyiapkan Frame Story 9:16...";
+      lbl.textContent = useStoryFrame ? "Menyiapkan Frame Story..." : "Menyiapkan Strip Asli...";
       try {
-        const blob = await generateStripStoryBlob();
-        await shareOrDownloadFile(blob, `${SESSION_ID || "photobooth"}-story-9x16.jpg`, "Christmas Photobooth Story", preferShare);
+        if (useStoryFrame) {
+          const blob = await generateStripStoryBlob();
+          await shareOrDownloadFile(blob, `${SESSION_ID || "photobooth"}-story-9x16.jpg`, "Christmas Photobooth Story", preferShare);
+        } else {
+          const blob = await getRawStripBlob();
+          await shareOrDownloadFile(blob, `${SESSION_ID || "photobooth"}-strip.png`, "Christmas Photobooth Strip", true);
+        }
       } catch (err) {
-        showToast("Gagal membuat frame 9:16: " + (err.message || err));
+        showToast("Gagal memproses file: " + (err.message || err));
       } finally {
         btn.disabled = false;
         lbl.textContent = oldText;
@@ -1719,20 +1821,48 @@
       downloadRemoteFile(appState.stripFile.viewUrls, appState.stripFile.downloadUrl, `${SESSION_ID || "photobooth"}-strip.png`);
     };
 
-    // Share & Download Video Story 9:16 (Live Photo & Montage)
+    // Share & Download Video (Live Photo & Montage — ikuti mode aktif saat tekan "Post ke Story IG")
     async function handleVideoStoryAction(kind, preferShare) {
+      const videoUrl = kind === "live" ? appState.liveUrl : appState.montageUrl;
+      const rawExt = kind === "live" ? appState.liveExt : appState.montageExt;
+      const mode = kind === "live" ? appState.liveMode : appState.montageMode;
+      if (!videoUrl) return;
+
+      const useStoryFrame = !preferShare || mode === "story";
+      const btnShare = document.getElementById(`btn-share-${kind}-story`);
+      const lblShare = document.getElementById(`btn-share-${kind}-story-label`);
+      const oldShareText = lblShare.textContent;
+
+      // Mode Asli: share langsung video asli tanpa render frame 9:16
+      if (!useStoryFrame) {
+        btnShare.disabled = true;
+        lblShare.textContent = "Menyiapkan Video Asli...";
+        try {
+          const blob = await fetchRemoteBlob(videoUrl);
+          await shareOrDownloadFile(
+            blob,
+            `${SESSION_ID || "photobooth"}-${kind}.${rawExt}`,
+            `Christmas Photobooth ${kind === "live" ? "Live Photo" : "Montage"}`,
+            true
+          );
+        } catch (err) {
+          await downloadRemoteFile([videoUrl], videoUrl, `${SESSION_ID || "photobooth"}-${kind}.${rawExt}`);
+        } finally {
+          btnShare.disabled = false;
+          lblShare.textContent = oldShareText;
+        }
+        return;
+      }
+
       if (appState.isRenderingVideo) {
         showToast("Tunggu render video selesai dulu ya...");
         return;
       }
-      const videoUrl = kind === "live" ? appState.liveUrl : appState.montageUrl;
-      if (!videoUrl) return;
 
       const box = document.getElementById(`${kind}-render-progress-box`);
       const bar = document.getElementById(`${kind}-render-bar`);
       const pctEl = document.getElementById(`${kind}-render-pct`);
       const lblEl = document.getElementById(`${kind}-render-label`);
-      const btnShare = document.getElementById(`btn-share-${kind}-story`);
       const btnDl = document.getElementById(`btn-download-${kind}-story`);
 
       appState.isRenderingVideo = true;
@@ -1810,14 +1940,25 @@
     // =========================================================================
     async function initApp() {
       applyThemeToStoryStages();
+      updateStripModeUI();
+      updateLiveModeUI();
+      updateMontageModeUI();
       renderPhotosGridUI();
 
-      // Preload logo judul PNG & overlay story opsional agar langsung siap saat render canvas
+      // Preload & auto-trim logo judul PNG agar presisi di tengah frame
       const [logoImg, overlayImg] = await Promise.all([
         loadImageSafe(TITLE_LOGO_SRC, true),
         ACTIVE_THEME.storyOverlay ? loadImageSafe(ACTIVE_THEME.storyOverlay, true) : Promise.resolve(null)
       ]);
-      appState.titleLogoImg = logoImg;
+      if (logoImg) {
+        const trimmed = trimTransparentImage(logoImg);
+        appState.titleLogoImg = trimmed.source;
+        if (trimmed.dataUrl) {
+          document.querySelectorAll(".story-title-logo").forEach((el) => {
+            el.src = trimmed.dataUrl;
+          });
+        }
+      }
       appState.storyOverlayImg = overlayImg;
 
       if (!SESSION_ID) {
@@ -1831,7 +1972,6 @@
       document.getElementById("session-id-pill").textContent = SESSION_ID;
       await syncAllFiles();
 
-      // Auto-polling tiap 4 detik (maks 35x / ~2.3 menit) sampai seluruh 7 file siap
       appState.pollTimer = setInterval(async () => {
         appState.pollCount++;
         if (appState.pollCount >= 35) {
