@@ -2978,26 +2978,6 @@
       objectUrls.forEach(u => URL.revokeObjectURL(u));
     }
 
-    // Output Video 1: Live Photo Strip 2x4 (5 detik, filter ter-bake per piksel)
-    // Helper memilih daftar kandidat codec (untuk auto-retry bila MP4 gagal di captureStream)
-    function getVideoMimeCandidates() {
-      const candidates = [
-        { mime: "video/mp4;codecs=avc1.42E01E", ext: "mp4" },
-        { mime: "video/mp4;codecs=avc1", ext: "mp4" },
-        { mime: "video/mp4", ext: "mp4" },
-        { mime: "video/webm;codecs=vp9", ext: "webm" },
-        { mime: "video/webm;codecs=vp8", ext: "webm" },
-        { mime: "video/webm", ext: "webm" }
-      ];
-      const supported = (typeof MediaRecorder !== "undefined")
-        ? candidates.filter((c) => MediaRecorder.isTypeSupported(c.mime))
-        : [];
-      supported.push({ mime: "", ext: "" }); // Fallback default browser
-      return supported;
-    }
-
-    // Output Video 1: Live Photo Strip 2x4 (5 detik, throttled 24fps + auto-retry codec)
- // Output Video 1: Live Photo Strip 2x4 (5 detik, pipeline identik dengan Montage)
     async function buildLivePhotoStripVideo(coverObj, rawCanvasesArr, clipsArr, filterId = "original", w = 640, h = 960) {
       const c = coverObj || COVERS[0];
       const LIVE_FPS = 24;
@@ -3218,30 +3198,6 @@
         safetyTimer = setTimeout(stopRecorder, DURATION_MS + 1500);
         requestAnimationFrame(renderLoop);
       });
-    }
-
-      const candidates = getVideoMimeCandidates();
-      // Coba maksimal 1 mp4 + 1 webm + default agar tidak memakan waktu lama
-      const attemptList = [];
-      const firstMp4 = candidates.find((x) => x.ext === "mp4");
-      const firstWebm = candidates.find((x) => x.ext === "webm");
-      if (firstMp4) attemptList.push(firstMp4);
-      if (firstWebm) attemptList.push(firstWebm);
-      attemptList.push({ mime: "", ext: "" });
-
-      const attemptErrors = [];
-      try {
-        for (const picked of attemptList) {
-          try {
-            return await recordAttempt(picked);
-          } catch (err) {
-            attemptErrors.push(err.message || String(err));
-          }
-        }
-        throw new Error("Video Live Photo gagal direkam. Detail: " + attemptErrors.join(" ; "));
-      } finally {
-        cleanupLoadedVideos(videos, objectUrls);
-      }
     }
     // Output Video 2: Montase Fullscreen 4 Klip Berurutan (.mp4 landscape 3:2, otomatis ikut frame pilihan user)
 async function buildMontageFullscreenVideo(coverObj, rawCanvasesArr, clipsArr, filterId = "original", w = 960, h = 640) {
