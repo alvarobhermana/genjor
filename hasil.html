@@ -1,0 +1,2344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hasil Photobooth — @remajaraha</title>
+  <!-- Global Script Error Alert (dimuat paling awal agar menangkap error CDN & runtime) -->
+  <script>
+    (function () {
+      window.__boothErrors = [];
+      var seenKeys = {};
+      var pendingShow = false;
+
+      function formatDetail(title, message, detail) {
+        var ts = new Date().toLocaleTimeString("id-ID", { hour12: false });
+        return "[" + ts + "] " + title + "\n" + message + (detail ? "\n\nDetail:\n" + detail : "");
+      }
+
+      function escapeHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, function (c) {
+          return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+        });
+      }
+
+      function updateAlertUI(openModal) {
+        var modal = document.getElementById("script-error-alert");
+        var badge = document.getElementById("script-error-badge");
+        if (!modal || !badge) {
+          pendingShow = true;
+          return;
+        }
+        var errs = window.__boothErrors;
+        if (!errs.length) return;
+
+        var latest = errs[errs.length - 1];
+        document.getElementById("script-error-count").textContent = String(errs.length);
+        document.getElementById("script-error-badge-count").textContent = String(errs.length);
+        document.getElementById("script-error-title").textContent = latest.title || "Terjadi Error pada Script";
+        document.getElementById("script-error-message").textContent = latest.message || "Ada kendala saat menjalankan halaman.";
+
+        var logText = errs.map(function (item, idx) {
+          return "#" + (idx + 1) + " " + formatDetail(item.title, item.message, item.detail);
+        }).join("\n\n------------------------------\n\n");
+        document.getElementById("script-error-detail").textContent = logText;
+
+        badge.style.display = "inline-flex";
+        if (openModal) {
+          modal.style.display = "flex";
+        }
+      }
+
+      window.__showScriptErrorAlert = function (title, message, detail, options) {
+        try {
+          var opts = options || {};
+          var cleanTitle = String(title || "Error Script");
+          var cleanMsg = String(message || "Terjadi kesalahan yang tidak terduga.");
+          var cleanDetail = detail ? String(detail) : "";
+          var key = (opts.dedupeKey || (cleanTitle + "|" + cleanMsg)).slice(0, 240);
+
+          console.error("[Photobooth Error]", cleanTitle, cleanMsg, cleanDetail);
+
+          if (seenKeys[key]) {
+            return;
+          }
+          seenKeys[key] = true;
+          window.__boothErrors.push({ title: cleanTitle, message: cleanMsg, detail: cleanDetail, key: key });
+          if (window.__boothErrors.length > 15) {
+            window.__boothErrors.shift();
+          }
+          updateAlertUI(true);
+        } catch (_) {}
+      };
+
+      window.__closeScriptErrorAlert = function () {
+        var modal = document.getElementById("script-error-alert");
+        if (modal) modal.style.display = "none";
+      };
+
+      window.__openScriptErrorAlert = function () {
+        updateAlertUI(true);
+      };
+
+      window.__copyScriptErrorLog = function () {
+        var el = document.getElementById("script-error-detail");
+        var btn = document.getElementById("script-error-copy-btn");
+        var txt = el ? el.textContent : "";
+        function markCopied() {
+          if (!btn) return;
+          btn.textContent = "Tersalin!";
+          setTimeout(function () { btn.textContent = "Salin Detail Error"; }, 2000);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(markCopied).catch(function () {
+            try {
+              var ta = document.createElement("textarea");
+              ta.value = txt;
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              ta.remove();
+              markCopied();
+            } catch (_) {}
+          });
+        } else {
+          try {
+            var ta = document.createElement("textarea");
+            ta.value = txt;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+            markCopied();
+          } catch (_) {}
+        }
+      };
+
+      window.addEventListener("error", function (ev) {
+        if (!ev) return;
+        // Jika tag <script> gagal dimuat (misalnya CDN Supabase terblokir / offline)
+        if (ev.target && ev.target !== window && ev.target.tagName) {
+          var tag = String(ev.target.tagName).toUpperCase();
+          if (tag === "SCRIPT") {
+            var srcUrl = ev.target.src || "(inline script)";
+            window.__showScriptErrorAlert(
+              "Gagal Memuat Script Eksternal",
+              "Salah satu file script gagal dimuat. Periksa koneksi internet atau coba muat ulang.",
+              "Tag: <script>\nSource: " + srcUrl
+            );
+          }
+          return;
+        }
+        var msg = String(ev.message || "");
+        if (!msg || /ResizeObserver loop/i.test(msg) || /AbortError/i.test(msg)) return;
+        var loc = (ev.filename ? ev.filename : "halaman") + (ev.lineno ? ":" + ev.lineno : "") + (ev.colno ? ":" + ev.colno : "");
+        var stack = (ev.error && ev.error.stack) ? ev.error.stack : "";
+        window.__showScriptErrorAlert(
+          "Error JavaScript Terdeteksi",
+          msg,
+          "Lokasi: " + loc + (stack ? "\n" + stack : "")
+        );
+      }, true);
+
+      window.addEventListener("unhandledrejection", function (ev) {
+        if (!ev) return;
+        var reason = ev.reason;
+        if (reason && reason.name === "AbortError") return;
+        var msg = reason ? (reason.message || String(reason)) : "Unhandled Promise rejection";
+        if (/AbortError/i.test(msg)) return;
+        var stack = (reason && reason.stack) ? reason.stack : "";
+        window.__showScriptErrorAlert(
+          "Error Proses Asinkron (Promise)",
+          msg,
+          stack
+        );
+      });
+
+      document.addEventListener("DOMContentLoaded", function () {
+        if (pendingShow && window.__boothErrors.length > 0) {
+          pendingShow = false;
+          updateAlertUI(true);
+        }
+      });
+
+      // Helper escape diekspos bila dibutuhkan
+      window.__escapeHtmlErr = escapeHtml;
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --velvet-deep: #0b0203;
+      --velvet-dark: #180607;
+      --velvet-mid: #310d0c;
+      --velvet-wine: #4b1512;
+      --gold-soft: #f7e2be;
+      --gold-main: #d9a85b;
+      --gold-antique: #ad762d;
+      --ivory: #fbf1e6;
+      --ivory-muted: #d8bda2;
+      --pine-start: #144d37;
+      --pine-end: #227858;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background:
+        radial-gradient(ellipse 85% 55% at 50% 6%, rgba(164, 68, 30, 0.22) 0%, rgba(72, 18, 15, 0.20) 42%, transparent 72%),
+        radial-gradient(ellipse 75% 48% at 50% 100%, rgba(232, 118, 38, 0.24) 0%, rgba(112, 28, 16, 0.16) 46%, transparent 78%),
+        radial-gradient(circle at 50% 28%, #34100e 0%, #1c0707 50%, #0b0203 100%);
+      color: var(--ivory);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      margin: 0;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+      opacity: 0.045;
+      mix-blend-mode: soft-light;
+    }
+
+    .font-cinzel { font-family: 'Cinzel', serif; }
+    .font-velvet-serif { font-family: 'Cormorant Garamond', Georgia, serif; }
+
+    .glass-card {
+      background: linear-gradient(155deg, rgba(44, 13, 13, 0.80) 0%, rgba(23, 7, 8, 0.88) 58%, rgba(15, 4, 5, 0.92) 100%);
+      border: 1px solid rgba(224, 178, 102, 0.34);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 228, 178, 0.16),
+        inset 0 0 42px rgba(145, 42, 24, 0.14),
+        0 24px 60px rgba(4, 1, 1, 0.68);
+      position: relative;
+    }
+
+    .velvet-inner-rule { position: relative; }
+    .velvet-inner-rule::after {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-radius: 20px;
+      border: 1px solid rgba(228, 184, 110, 0.11);
+      pointer-events: none;
+    }
+
+    .gold-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(226, 178, 102, 0.58) 50%, transparent 100%);
+    }
+
+    .strip-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #f2d3a4;
+      background: rgba(217, 168, 91, 0.12);
+      border: 1px solid rgba(217, 168, 91, 0.34);
+    }
+
+    .btn-velvet-primary {
+      background: linear-gradient(135deg, #871c18 0%, #aa4120 54%, #c98838 100%);
+      border: 1px solid rgba(248, 214, 148, 0.38);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 236, 196, 0.36),
+        0 10px 26px rgba(8, 2, 2, 0.56),
+        0 0 20px rgba(214, 126, 48, 0.22);
+      color: #fff8ee;
+      transition: transform 0.16s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+    .btn-velvet-primary:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-velvet-primary:active:not(:disabled) { transform: scale(0.98); }
+
+    /* Tombol Ungu Khas Instagram untuk "Post ke Story IG" */
+    .btn-ig-story {
+      background: linear-gradient(135deg, #515bd4 0%, #8134af 38%, #b82994 72%, #dd2a7b 100%);
+      border: 1px solid rgba(255, 224, 248, 0.42);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 10px 26px rgba(24, 5, 36, 0.62),
+        0 0 22px rgba(154, 49, 179, 0.36);
+      color: #ffffff;
+      transition: transform 0.16s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+    .btn-ig-story:hover:not(:disabled) { filter: brightness(1.09); }
+    .btn-ig-story:active:not(:disabled) { transform: scale(0.98); }
+
+    /* Alert Error Script (pure CSS agar tetap tampil rapi meski Tailwind CDN gagal) */
+    #script-error-badge {
+      display: none;
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 95;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #7f1d1d, #b91c1c);
+      border: 1px solid rgba(254, 202, 202, 0.65);
+      color: #fff1f2;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+    }
+    #script-error-alert {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(8, 2, 4, 0.80);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .err-card {
+      width: 100%;
+      max-width: 440px;
+      border-radius: 22px;
+      padding: 20px;
+      background: linear-gradient(160deg, #2d090c 0%, #190507 100%);
+      border: 1.5px solid rgba(248, 113, 113, 0.65);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), 0 0 28px rgba(220, 38, 38, 0.25);
+      color: #fee2e2;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    .err-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(220, 38, 38, 0.26);
+      border: 1px solid rgba(252, 165, 165, 0.5);
+      color: #fecaca;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .err-detail-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.52);
+      border: 1px solid rgba(248, 113, 113, 0.30);
+      color: #fecdd3;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      max-height: 170px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .err-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .err-btn {
+      flex: 1 1 auto;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid rgba(254, 202, 202, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff1f2;
+    }
+    .err-btn-primary {
+      background: linear-gradient(135deg, #b91c1c, #dc2626);
+      border-color: rgba(254, 202, 202, 0.55);
+    }
+
+    .btn-velvet-pine {
+      background: linear-gradient(135deg, #144d37 0%, #1d694c 58%, #27805e 100%);
+      border: 1px solid rgba(164, 234, 198, 0.30);
+      box-shadow:
+        inset 0 1px 0 rgba(215, 252, 232, 0.24),
+        0 10px 24px rgba(5, 10, 8, 0.55);
+      color: #f4fdf8;
+      transition: transform 0.16s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+    .btn-velvet-pine:hover:not(:disabled) { filter: brightness(1.09); }
+    .btn-velvet-pine:active:not(:disabled) { transform: scale(0.98); }
+
+    .btn-velvet-ghost {
+      background: rgba(255, 224, 178, 0.08);
+      border: 1px solid rgba(224, 178, 102, 0.32);
+      color: #f5e2c6;
+      transition: background 0.18s ease, transform 0.16s ease, border-color 0.18s ease;
+    }
+    .btn-velvet-ghost:hover:not(:disabled) {
+      background: rgba(255, 224, 178, 0.15);
+      border-color: rgba(238, 196, 124, 0.55);
+    }
+    .btn-velvet-ghost:active:not(:disabled) { transform: scale(0.98); }
+
+    .ig-spotlight-card {
+      background: linear-gradient(135deg, rgba(135, 28, 24, 0.42) 0%, rgba(186, 92, 32, 0.28) 55%, rgba(217, 168, 91, 0.22) 100%);
+      border: 1.5px solid rgba(244, 204, 126, 0.58);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 240, 206, 0.24);
+    }
+
+    .tab-btn {
+      color: rgba(235, 206, 165, 0.72);
+      border: 1px solid transparent;
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(135, 28, 24, 0.65), rgba(186, 102, 36, 0.45));
+      color: #fff3da;
+      border-color: rgba(244, 204, 126, 0.52);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .mode-pill {
+      color: rgba(235, 206, 165, 0.74);
+      transition: all 0.16s ease;
+    }
+    .mode-pill.active {
+      background: rgba(217, 168, 91, 0.22);
+      color: #fde8bc;
+      border: 1px solid rgba(232, 188, 114, 0.5);
+    }
+
+    /* Efek Salju Lembut */
+    #snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
+    }
+    .snowflake {
+      position: absolute;
+      top: -12px;
+      color: rgba(255, 238, 210, 0.45);
+      user-select: none;
+      animation: snowfall linear infinite;
+    }
+    @keyframes snowfall {
+      0% { transform: translateY(-10px) translateX(0) rotate(0deg); }
+      100% { transform: translateY(105vh) translateX(28px) rotate(360deg); }
+    }
+
+    /* Live Preview Frame 9:16 untuk Video (identik dengan render canvas Photostrip) */
+    .story-stage-9x16 {
+      position: relative;
+      width: min(100%, 310px);
+      aspect-ratio: 9 / 16;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(230, 185, 109, 0.55);
+      background: #140405;
+    }
+    .story-media-frame {
+      position: absolute;
+      box-sizing: border-box;
+      left: 10.5556%;
+      width: 78.8889%;
+      padding: max(0px, calc(1.6667% - 1px));
+      border-radius: 8px;
+      border: 1px solid #e4b668;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.70);
+      z-index: 2;
+    }
+    .story-media-2x3 {
+      top: 16.3542%;
+      height: 65.6250%;
+    }
+    .story-media-3x2 {
+      top: 34.0625%;
+      height: 30.2083%;
+    }
+
+    #toast-box {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.24s ease;
+      z-index: 80;
+    }
+    #toast-box.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center px-3 py-5 sm:px-5 sm:py-7">
+
+  <!-- Efek Salju -->
+  <div id="snow-container" aria-hidden="true"></div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast-box" class="px-4 py-2.5 rounded-full bg-[#1d0809]/95 border border-[#e6b96d]/60 text-xs font-semibold text-[#fce8c2] shadow-2xl whitespace-nowrap">
+    Tersalin!
+  </div>
+
+  <!-- Main Container -->
+  <main class="relative z-10 w-full max-w-xl flex flex-col gap-4">
+
+    <!-- Header -->
+    <header class="glass-card velvet-inner-rule rounded-[26px] px-5 py-5 text-center">
+      <div class="flex items-center justify-center gap-2 mb-2">
+        <span class="strip-badge">Christmas Photobooth • @remajaraha</span>
+      </div>
+      <h1 class="font-cinzel text-2xl sm:text-3xl font-black tracking-wide text-[#faebd2] leading-tight">
+        HASIL PHOTOBOOTH-MU
+      </h1>
+      <p class="font-velvet-serif italic text-lg text-[#e8c387] mt-0.5">
+        Unwrapped — The Gift of Jesus
+      </p>
+
+      <!-- Info Sesi + Tema Aktif -->
+      <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-[11px]">
+        <span id="session-id-pill" class="px-3 py-1 rounded-full bg-[#160506]/80 border border-[#d9a85b]/25 text-[#e5caa1]/90 font-mono">
+          SESI-...
+        </span>
+        <span id="theme-badge-pill" class="px-3 py-1 rounded-full bg-[#5c1a16]/60 border border-[#e8c387]/40 text-[#fae3ba] font-semibold">
+          Tema Story: Red Theme
+        </span>
+      </div>
+
+      <!-- Status Sinkronisasi File -->
+      <div id="sync-status-bar" class="mt-3.5 px-3.5 py-2 rounded-xl bg-[#140506]/75 border border-[#d9a85b]/25 flex items-center justify-between gap-2 text-left">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+          <span id="sync-status-text" class="text-[11px] text-[#f2dec0] truncate">Mengambil foto HD &amp; video...</span>
+        </div>
+        <button id="btn-refresh-files" type="button" class="shrink-0 px-2.5 py-1 rounded-lg btn-velvet-ghost text-[10px] font-bold">
+          Cek Ulang
+        </button>
+      </div>
+    </header>
+
+    <!-- Banner jika URL dibuka tanpa ?id= (Mode Preview / Panduan) -->
+    <section id="no-session-banner" class="hidden glass-card rounded-[24px] p-5 text-center">
+      <p class="font-cinzel text-base font-bold text-[#fae3ba] mb-1">Belum Ada ID Sesi di Tautan</p>
+      <p class="text-xs text-[#e8d5c2]/80 leading-relaxed mb-4">
+        Scan QR Code yang muncul di layar Photobooth atau tablet panitia untuk melihat dan mengunduh hasil fotomu.
+      </p>
+      <button id="btn-try-demo" type="button" class="px-5 py-2.5 rounded-xl btn-velvet-primary text-xs font-bold">
+        Coba Preview Frame IG Story (Demo)
+      </button>
+    </section>
+
+    <!-- Kartu Utama Media & IG Story 9:16 -->
+    <section id="main-gallery-card" class="glass-card velvet-inner-rule rounded-[28px] p-4 sm:p-5 flex flex-col gap-4">
+
+      <!-- Navigasi 4 Tab -->
+      <div class="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-[#120405]/85 border border-[#d9a85b]/25">
+        <button type="button" data-tab="strip" class="tab-btn active py-2 px-1 rounded-xl text-[11px] font-bold leading-tight">
+          Photostrip
+        </button>
+        <button type="button" data-tab="live" class="tab-btn py-2 px-1 rounded-xl text-[11px] font-bold leading-tight">
+          Live Photo
+        </button>
+        <button type="button" data-tab="montage" class="tab-btn py-2 px-1 rounded-xl text-[11px] font-bold leading-tight">
+          Montage
+        </button>
+        <button type="button" data-tab="photos" class="tab-btn py-2 px-1 rounded-xl text-[11px] font-bold leading-tight">
+          4 Foto
+        </button>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- PANEL 1: PHOTOSTRIP (2x4) + IG STORY 9:16                         -->
+      <!-- ================================================================= -->
+      <div id="panel-strip" class="flex flex-col items-center gap-3.5">
+        <!-- Toggle Asli (default) vs Dengan Frame -->
+        <div class="inline-flex items-center gap-1 p-1 rounded-full bg-[#120405]/80 border border-[#d9a85b]/25 text-[11px] font-semibold">
+          <button id="btn-strip-mode-raw" type="button" class="mode-pill active px-3.5 py-1 rounded-full">
+            Strip Asli
+          </button>
+          <button id="btn-strip-mode-story" type="button" class="mode-pill px-3.5 py-1 rounded-full">
+            Dengan Frame
+          </button>
+        </div>
+
+        <!-- Loading Placeholder -->
+        <div id="strip-loading" class="w-full max-w-[290px] aspect-[2/3] rounded-2xl bg-[#140506]/80 border border-[#d9a85b]/25 flex flex-col items-center justify-center p-6 text-center gap-3">
+          <div class="w-9 h-9 border-4 border-[#d9a85b] border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-xs text-[#e8d5c2]/85">Menyiapkan Photostrip HD...</p>
+        </div>
+
+        <!-- Preview Strip Asli -->
+        <div id="strip-raw-preview-wrap" class="hidden w-full flex flex-col items-center">
+          <img id="strip-raw-img" alt="Photostrip HD" class="w-full max-w-[290px] aspect-[2/3] object-contain rounded-2xl border border-[#e6b96d]/45 shadow-2xl bg-[#100405]" />
+        </div>
+
+        <!-- Preview Frame IG Story 9:16 (Canvas Render HD) -->
+        <div id="strip-story-preview-wrap" class="hidden w-full flex flex-col items-center">
+          <canvas id="strip-story-preview-canvas" width="540" height="960" class="w-full max-w-[310px] h-auto aspect-[9/16] rounded-[22px] border border-[#e6b96d]/55 shadow-[0_22px_48px_rgba(0,0,0,0.72)] bg-[#140405] block"></canvas>
+        </div>
+
+        <!-- Action Buttons Photostrip -->
+        <div class="w-full flex flex-col gap-2.5 mt-1">
+          <button id="btn-share-strip-story" type="button" disabled class="w-full py-3.5 px-4 rounded-2xl btn-ig-story font-bold text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            <span id="btn-share-strip-story-label">Post ke Story IG</span>
+          </button>
+
+          <button id="btn-download-strip-active" type="button" disabled class="w-full py-2.5 px-4 rounded-xl btn-velvet-ghost text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span id="btn-download-strip-active-label">Unduh Strip Asli</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- PANEL 2: LIVE PHOTO + IG STORY 9:16 VIDEO                         -->
+      <!-- ================================================================= -->
+      <div id="panel-live" class="hidden flex-col items-center gap-3.5">
+        <div class="inline-flex items-center gap-1 p-1 rounded-full bg-[#120405]/80 border border-[#d9a85b]/25 text-[11px] font-semibold">
+          <button id="btn-live-mode-raw" type="button" class="mode-pill active px-3.5 py-1 rounded-full">
+            Video Asli
+          </button>
+          <button id="btn-live-mode-story" type="button" class="mode-pill px-3.5 py-1 rounded-full">
+            Dengan Frame
+          </button>
+        </div>
+
+        <div id="live-loading" class="w-full max-w-[290px] aspect-[2/3] rounded-2xl bg-[#140506]/80 border border-[#d9a85b]/25 flex flex-col items-center justify-center p-6 text-center gap-3">
+          <div class="w-9 h-9 border-4 border-[#d9a85b] border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-xs text-[#e8d5c2]/85 leading-relaxed">Video Live Photo sedang diunggah dari booth. Halaman akan otomatis memuat saat siap...</p>
+        </div>
+
+        <!-- Preview Live Photo Asli -->
+        <div id="live-raw-wrap" class="hidden w-full flex flex-col items-center">
+          <video id="live-video-raw" controls autoplay loop muted playsinline crossorigin="anonymous" class="w-full max-w-[290px] aspect-[2/3] rounded-2xl border border-[#e6b96d]/45 shadow-2xl bg-black object-contain"></video>
+        </div>
+
+        <!-- Preview Live Photo di dalam Frame Story 9:16 (identik Photostrip) -->
+        <div id="live-story-stage" class="hidden story-stage-9x16">
+          <canvas id="live-story-bg-canvas" width="540" height="960" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+          <div id="live-story-media-frame" class="story-media-frame story-media-2x3">
+            <video id="live-video-story" autoplay loop muted playsinline crossorigin="anonymous" class="w-full h-full object-cover rounded-[5px] bg-[#100405]"></video>
+          </div>
+        </div>
+
+        <!-- Progress Bar Render Video Story 9:16 -->
+        <div id="live-render-progress-box" class="hidden w-full rounded-xl bg-[#140506]/85 border border-[#e6b96d]/40 p-3">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-[#fae3ba] mb-1.5">
+            <span id="live-render-label">Merender Video Story 9:16...</span>
+            <span id="live-render-pct" class="tabular-nums">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-black/50 overflow-hidden">
+            <div id="live-render-bar" class="h-full bg-gradient-to-r from-[#b84a24] to-[#f0c778] transition-all duration-150" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Action Buttons Live Photo -->
+        <div class="w-full flex flex-col gap-2.5 mt-1">
+          <button id="btn-share-live-story" type="button" disabled class="w-full py-3.5 px-4 rounded-2xl btn-ig-story font-bold text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            <span id="btn-share-live-story-label">Post ke Story IG</span>
+          </button>
+
+          <button id="btn-download-live-active" type="button" disabled class="w-full py-2.5 px-4 rounded-xl btn-velvet-ghost text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span id="btn-download-live-active-label">Unduh Live Asli</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- PANEL 3: MONTAGE FULLSCREEN + IG STORY 9:16 VIDEO                 -->
+      <!-- ================================================================= -->
+      <div id="panel-montage" class="hidden flex-col items-center gap-3.5">
+        <div class="inline-flex items-center gap-1 p-1 rounded-full bg-[#120405]/80 border border-[#d9a85b]/25 text-[11px] font-semibold">
+          <button id="btn-montage-mode-raw" type="button" class="mode-pill active px-3.5 py-1 rounded-full">
+            Video Asli (3:2)
+          </button>
+          <button id="btn-montage-mode-story" type="button" class="mode-pill px-3.5 py-1 rounded-full">
+            Dengan Frame
+          </button>
+        </div>
+
+        <div id="montage-loading" class="w-full aspect-[3/2] rounded-2xl bg-[#140506]/80 border border-[#d9a85b]/25 flex flex-col items-center justify-center p-6 text-center gap-3">
+          <div class="w-9 h-9 border-4 border-[#d9a85b] border-t-transparent rounded-full animate-spin"></div>
+          <p class="text-xs text-[#e8d5c2]/85 leading-relaxed">Video Montage 4 Pose sedang dirender di booth. Halaman akan otomatis memuat saat siap...</p>
+        </div>
+
+        <!-- Preview Montage Asli -->
+        <div id="montage-raw-wrap" class="hidden w-full flex flex-col items-center">
+          <video id="montage-video-raw" controls autoplay loop muted playsinline crossorigin="anonymous" class="w-full aspect-[3/2] rounded-2xl border border-[#e6b96d]/45 shadow-2xl bg-black object-contain"></video>
+        </div>
+
+        <!-- Preview Montage di dalam Frame Story 9:16 (identik Photostrip) -->
+        <div id="montage-story-stage" class="hidden story-stage-9x16">
+          <canvas id="montage-story-bg-canvas" width="540" height="960" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+          <div id="montage-story-media-frame" class="story-media-frame story-media-3x2">
+            <video id="montage-video-story" autoplay loop muted playsinline crossorigin="anonymous" class="w-full h-full object-cover rounded-[5px] bg-[#100405]"></video>
+          </div>
+        </div>
+
+        <!-- Progress Bar Render Video Story 9:16 -->
+        <div id="montage-render-progress-box" class="hidden w-full rounded-xl bg-[#140506]/85 border border-[#e6b96d]/40 p-3">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-[#fae3ba] mb-1.5">
+            <span id="montage-render-label">Merender Montage Story 9:16...</span>
+            <span id="montage-render-pct" class="tabular-nums">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-black/50 overflow-hidden">
+            <div id="montage-render-bar" class="h-full bg-gradient-to-r from-[#b84a24] to-[#f0c778] transition-all duration-150" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Action Buttons Montage -->
+        <div class="w-full flex flex-col gap-2.5 mt-1">
+          <button id="btn-share-montage-story" type="button" disabled class="w-full py-3.5 px-4 rounded-2xl btn-ig-story font-bold text-sm tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            <span id="btn-share-montage-story-label">Post ke Story IG</span>
+          </button>
+
+          <button id="btn-download-montage-active" type="button" disabled class="w-full py-2.5 px-4 rounded-xl btn-velvet-ghost text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span id="btn-download-montage-active-label">Unduh Montage Asli</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- PANEL 4: 4 FOTO SATUAN HD                                         -->
+      <!-- ================================================================= -->
+      <div id="panel-photos" class="hidden flex-col gap-3">
+        <p class="text-xs text-center text-[#e8d5c2]/80">
+          Ketuk foto untuk memperbesar atau tekan tombol unduh untuk menyimpan versi HD.
+        </p>
+        <div id="photos-grid" class="grid grid-cols-2 gap-3"></div>
+      </div>
+
+    </section>
+
+    <!-- Banner Instagram Tag @remajaraha -->
+    <section class="ig-spotlight-card rounded-[24px] p-4 sm:p-5 text-center">
+      <p class="font-cinzel text-xs sm:text-sm font-extrabold tracking-wider text-[#fde8b8] uppercase">
+        Jangan Lupa Post IG Story &amp; Tag
+      </p>
+      <p class="font-cinzel text-2xl sm:text-3xl font-black tracking-wide text-[#ffdf8e] drop-shadow my-0.5">
+        @remajaraha
+      </p>
+      <p class="text-xs text-[#f9ead2]/85 mb-3">
+        Pilih hasil asli atau ketuk <strong>Dengan Frame</strong> untuk versi IG Story 9:16 sesuai tema pilihanmu!
+      </p>
+      <button id="btn-copy-ig" type="button" class="px-5 py-2 rounded-full btn-velvet-ghost text-xs font-bold">
+        Salin @remajaraha
+      </button>
+    </section>
+
+    <footer class="text-center text-[11px] text-[#e2c299]/60 pb-4">
+      Unwrapped: The Gift of Jesus • Natal Komisi Remaja • @remajaraha
+    </footer>
+  </main>
+
+  <!-- Badge & Modal Alert Error Script (muncul otomatis hanya jika ada error) -->
+  <button id="script-error-badge" type="button" onclick="window.__openScriptErrorAlert && window.__openScriptErrorAlert()">
+    <span>⚠ Error</span>
+    <span id="script-error-badge-count" style="background:rgba(0,0,0,0.35);padding:1px 6px;border-radius:999px;">0</span>
+  </button>
+
+  <div id="script-error-alert" role="alert" aria-live="assertive">
+    <div class="err-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span class="err-pill">⚠ Terdeteksi Error Script (<span id="script-error-count">0</span>)</span>
+        <button type="button" onclick="window.__closeScriptErrorAlert && window.__closeScriptErrorAlert()" style="background:none;border:none;color:#fecaca;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px;" aria-label="Tutup">×</button>
+      </div>
+      <h2 id="script-error-title" style="margin:12px 0 4px;font-size:16px;font-weight:800;color:#fff1f2;">Terjadi Error pada Script</h2>
+      <p id="script-error-message" style="margin:0;font-size:13px;line-height:1.45;color:#fecdd3;">Ada kendala saat memuat halaman.</p>
+      <div id="script-error-detail" class="err-detail-box"></div>
+      <div class="err-actions">
+        <button id="script-error-copy-btn" type="button" class="err-btn err-btn-primary" onclick="window.__copyScriptErrorLog && window.__copyScriptErrorLog()">Salin Detail Error</button>
+        <button type="button" class="err-btn" onclick="location.reload()">Muat Ulang</button>
+        <button type="button" class="err-btn" onclick="window.__closeScriptErrorAlert && window.__closeScriptErrorAlert()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal untuk Zoom 4 Foto Satuan -->
+  <div id="photo-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-4">
+    <img id="photo-modal-img" alt="Preview Foto HD" class="max-w-full max-h-[75vh] rounded-2xl border border-[#e6b96d]/55 shadow-2xl object-contain" />
+    <div class="flex items-center gap-3 mt-4">
+      <button id="btn-modal-download" type="button" class="px-5 py-2.5 rounded-xl btn-velvet-primary text-xs font-bold">
+        Unduh Foto HD
+      </button>
+      <button id="btn-modal-close" type="button" class="px-5 py-2.5 rounded-xl btn-velvet-ghost text-xs font-bold">
+        Tutup
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI SAMA PERSIS DENGAN index.html
+    // =========================================================================
+    const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxsPrzaKp9FI_INy1c0pjbAGWFHGorYITlhksxk8P-bunhrr3yrESy1f6TbFgh5qeq8dA/exec";
+    const SUPABASE_URL = "https://rwwviemsurxczrdpmpcu.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_mfZP6GH5ORMd2ecTaWpQKA_F2lP9Q9Q";
+    const SUPABASE_BUCKET = "sessions";
+    const TITLE_LOGO_SRC = "./frames/unwrapped-title.png";
+
+    let supabaseClient = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      } else {
+        window.__showScriptErrorAlert(
+          "Supabase Library Tidak Tersedia",
+          "Library @supabase/supabase-js gagal dimuat sehingga video Live Photo & Montage tidak bisa dicek.",
+          "window.supabase.createClient tidak ditemukan"
+        );
+      }
+    } catch (supaErr) {
+      window.__showScriptErrorAlert(
+        "Gagal Menginisialisasi Supabase",
+        supaErr && supaErr.message ? supaErr.message : String(supaErr),
+        supaErr && supaErr.stack ? supaErr.stack : ""
+      );
+    }
+
+    // =========================================================================
+    // 2. PALET TEMA FRAME IG STORY 9:16 (MENGIKUTI PILIHAN FRAME DI index.html)
+    // =========================================================================
+    const STORY_THEMES = {
+      "tema-1": {
+        name: "Red Theme",
+        bgTop: "#5a1213",
+        bgMid: "#2f0809",
+        bgBottom: "#140304",
+        glowTop: "rgba(232, 134, 54, 0.30)",
+        glowBottom: "rgba(196, 48, 34, 0.34)",
+        borderOuter: "#e4b668",
+        borderInner: "rgba(247, 222, 168, 0.38)",
+        accent: "#f7dc9c",
+        textMuted: "#efd7b8",
+        pillBg: "rgba(86, 20, 18, 0.85)",
+        cardBg: "rgba(20, 5, 6, 0.62)",
+        storyOverlay: "" // opsional: "./frames/story-frame1.png"
+      },
+      "tema-2": {
+        name: "Yellow Theme",
+        bgTop: "#9a6314",
+        bgMid: "#5b320d",
+        bgBottom: "#261106",
+        glowTop: "rgba(255, 214, 102, 0.30)",
+        glowBottom: "rgba(194, 102, 22, 0.32)",
+        borderOuter: "#fae09e",
+        borderInner: "rgba(255, 232, 178, 0.40)",
+        accent: "#fff0c4",
+        textMuted: "#f7e6c4",
+        pillBg: "rgba(110, 35, 22, 0.82)",
+        cardBg: "rgba(42, 18, 6, 0.58)",
+        storyOverlay: ""
+      },
+      "tema-3": {
+        name: "Emerald Theme",
+        bgTop: "#17543c",
+        bgMid: "#0d3224",
+        bgBottom: "#061710",
+        glowTop: "rgba(234, 194, 104, 0.24)",
+        glowBottom: "rgba(38, 134, 96, 0.30)",
+        borderOuter: "#e2b869",
+        borderInner: "rgba(247, 226, 178, 0.35)",
+        accent: "#fef0c7",
+        textMuted: "#dcece2",
+        pillBg: "rgba(14, 59, 43, 0.88)",
+        cardBg: "rgba(6, 24, 17, 0.62)",
+        storyOverlay: ""
+      },
+      "tema-4": {
+        name: "Noir Minimal",
+        bgTop: "#282223",
+        bgMid: "#151213",
+        bgBottom: "#080707",
+        glowTop: "rgba(217, 168, 91, 0.20)",
+        glowBottom: "rgba(164, 114, 56, 0.20)",
+        borderOuter: "#d9a85b",
+        borderInner: "rgba(247, 226, 190, 0.30)",
+        accent: "#f7e2be",
+        textMuted: "#dfd3c3",
+        pillBg: "rgba(28, 22, 22, 0.88)",
+        cardBg: "rgba(10, 9, 9, 0.72)",
+        storyOverlay: ""
+      },
+      "tema-5": {
+        name: "Velvet Night",
+        bgTop: "#381222",
+        bgMid: "#1c0811",
+        bgBottom: "#0b0307",
+        glowTop: "rgba(226, 168, 86, 0.25)",
+        glowBottom: "rgba(140, 32, 68, 0.28)",
+        borderOuter: "#e2b46a",
+        borderInner: "rgba(247, 220, 168, 0.34)",
+        accent: "#f8dfb0",
+        textMuted: "#ebd5de",
+        pillBg: "rgba(56, 18, 34, 0.86)",
+        cardBg: "rgba(16, 5, 10, 0.66)",
+        storyOverlay: ""
+      }
+    };
+
+    // =========================================================================
+    // 3. STATE HALAMAN
+    // =========================================================================
+    const params = new URLSearchParams(window.location.search);
+    const SESSION_ID = (params.get("id") || "").trim();
+    const THEME_KEY = STORY_THEMES[params.get("theme")] ? params.get("theme") : "tema-1";
+    const ACTIVE_THEME = STORY_THEMES[THEME_KEY];
+
+    const appState = {
+      demoMode: false,
+      activeTab: "strip",
+      stripMode: "raw",
+      liveMode: "raw",
+      montageMode: "raw",
+      stripFile: null,      // { name, fileId, viewUrls[], downloadUrl, loadedImg }
+      photoFiles: [],       // array of { index, name, fileId, viewUrls[], downloadUrl }
+      liveUrl: "",
+      liveExt: "mp4",
+      montageUrl: "",
+      montageExt: "mp4",
+      titleLogoImg: null,
+      storyOverlayImg: null,
+      cachedStripStoryBlob: null,
+      cachedLiveStory: null,     // { blob, ext }
+      cachedMontageStory: null,  // { blob, ext }
+      isRenderingVideo: false,
+      pollTimer: null,
+      pollCount: 0,
+      modalPhoto: null
+    };
+
+    // =========================================================================
+    // 4. UTILITAS UI, SALJU, TOAST, & LOADER GAMBAR
+    // =========================================================================
+    function initSnow() {
+      const container = document.getElementById("snow-container");
+      const symbols = ["❄", "❅", "✦", "•"];
+      for (let i = 0; i < 22; i++) {
+        const flake = document.createElement("span");
+        flake.className = "snowflake";
+        flake.textContent = symbols[i % symbols.length];
+        flake.style.left = Math.random() * 100 + "vw";
+        flake.style.fontSize = (8 + Math.random() * 9) + "px";
+        flake.style.opacity = (0.20 + Math.random() * 0.35).toFixed(2);
+        flake.style.animationDuration = (8 + Math.random() * 10) + "s";
+        flake.style.animationDelay = (-Math.random() * 12) + "s";
+        container.appendChild(flake);
+      }
+    }
+    initSnow();
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById("toast-box");
+      box.textContent = msg;
+      box.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove("show"), 2600);
+    }
+
+    function renderStoryStageBackdrops() {
+      ["live", "montage"].forEach((kind) => {
+        const bgCanvas = document.getElementById(`${kind}-story-bg-canvas`);
+        if (bgCanvas) {
+          const backdrop = buildStoryBackdropCanvas(bgCanvas.width, bgCanvas.height, "strip", ACTIVE_THEME);
+          const bctx = bgCanvas.getContext("2d");
+          bctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+          bctx.drawImage(backdrop, 0, 0, bgCanvas.width, bgCanvas.height);
+        }
+        const frameEl = document.getElementById(`${kind}-story-media-frame`);
+        if (frameEl) {
+          frameEl.style.background = ACTIVE_THEME.cardBg;
+          frameEl.style.borderColor = ACTIVE_THEME.borderOuter;
+        }
+      });
+    }
+
+    function applyThemeToStoryStages() {
+      ["live-story-stage", "montage-story-stage"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.style.background = ACTIVE_THEME.bgBottom;
+          el.style.borderColor = ACTIVE_THEME.borderOuter;
+        }
+      });
+      renderStoryStageBackdrops();
+      document.getElementById("theme-badge-pill").textContent = `Tema Story: ${ACTIVE_THEME.name}`;
+    }
+
+    function loadImageSafe(src, tryCors = true) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        if (tryCors && !src.startsWith("data:") && !src.startsWith("blob:")) {
+          img.crossOrigin = "anonymous";
+        }
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function loadImageFromCandidates(urls, requireCors = true) {
+      for (const u of urls) {
+        if (!u) continue;
+        if (u.startsWith("data:") || u.startsWith("blob:")) {
+          const img = await loadImageSafe(u, false);
+          if (img) return { img, url: u, corsSafe: true };
+          continue;
+        }
+        if (requireCors) {
+          const imgCors = await loadImageSafe(u, true);
+          if (imgCors) return { img: imgCors, url: u, corsSafe: true };
+          try {
+            const resp = await fetch(u, { mode: "cors" });
+            if (resp.ok) {
+              const blob = await resp.blob();
+              const objUrl = URL.createObjectURL(blob);
+              const imgBlob = await loadImageSafe(objUrl, false);
+              if (imgBlob) return { img: imgBlob, url: objUrl, corsSafe: true };
+            }
+          } catch (e) {}
+        } else {
+          const imgNoCors = await loadImageSafe(u, false);
+          if (imgNoCors) return { img: imgNoCors, url: u, corsSafe: false };
+        }
+      }
+      return null;
+    }
+
+    function extractDriveId(str) {
+      if (!str || typeof str !== "string") return "";
+      const m1 = str.match(/\/d\/([a-zA-Z0-9_-]{15,})/);
+      if (m1) return m1[1];
+      const m2 = str.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+      if (m2) return m2[1];
+      if (/^[a-zA-Z0-9_-]{20,}$/.test(str)) return str;
+      return "";
+    }
+
+    function buildDriveFileEntry(item, fallbackName = "") {
+      const name = String(item.name || item.filename || fallbackName || "").trim();
+      const rawUrl = item.dataUrl || (item.base64 ? `data:${item.mimeType || "image/png"};base64,${item.base64}` : "");
+      const fileId = item.fileId || item.id || extractDriveId(item.url || item.viewUrl || item.downloadUrl || item.directUrl || "");
+      const viewUrls = [];
+      if (rawUrl) viewUrls.push(rawUrl);
+      if (fileId) {
+        // lh3.googleusercontent.com mendukung CORS (crossOrigin="anonymous") untuk Canvas 9:16!
+        viewUrls.push(`https://lh3.googleusercontent.com/d/${fileId}=s2048`);
+        viewUrls.push(`https://drive.google.com/thumbnail?id=${fileId}&sz=w2000`);
+        viewUrls.push(`https://drive.google.com/uc?export=view&id=${fileId}`);
+      }
+      if (item.directUrl && !viewUrls.includes(item.directUrl)) viewUrls.push(item.directUrl);
+      if (item.url && !viewUrls.includes(item.url)) viewUrls.push(item.url);
+      if (item.viewUrl && !viewUrls.includes(item.viewUrl)) viewUrls.push(item.viewUrl);
+
+      const downloadUrl = item.downloadUrl || (fileId ? `https://drive.google.com/uc?export=download&id=${fileId}` : (viewUrls[0] || ""));
+      return { name, fileId, viewUrls, downloadUrl, loadedImg: null, displayUrl: viewUrls[0] || "" };
+    }
+
+    function parseGasPayload(json) {
+      if (!json || typeof json !== "object") return [];
+      let rawList = [];
+      if (Array.isArray(json.files)) rawList = json.files;
+      else if (Array.isArray(json.data)) rawList = json.data;
+      else if (Array.isArray(json.items)) rawList = json.items;
+      else if (json.files && typeof json.files === "object") {
+        rawList = Object.entries(json.files).map(([k, v]) =>
+          typeof v === "string" ? { name: k, url: v } : { name: k, ...v }
+        );
+      } else {
+        // Format kunci langsung: { strip, stripUrl, photo1, photos: [...] }
+        if (json.strip) rawList.push(typeof json.strip === "string" ? { name: "strip.png", url: json.strip } : { name: "strip.png", ...json.strip });
+        if (json.stripUrl) rawList.push({ name: "strip.png", url: json.stripUrl });
+        if (Array.isArray(json.photos)) {
+          json.photos.forEach((p, idx) => {
+            rawList.push(typeof p === "string" ? { name: `photo${idx + 1}.png`, url: p } : { name: `photo${idx + 1}.png`, ...p });
+          });
+        }
+        for (let i = 1; i <= 4; i++) {
+          const val = json[`photo${i}`] || json[`photo${i}Url`];
+          if (val) rawList.push(typeof val === "string" ? { name: `photo${i}.png`, url: val } : { name: `photo${i}.png`, ...val });
+        }
+      }
+      return rawList.map((it) => buildDriveFileEntry(it));
+    }
+
+    // =========================================================================
+    // 5. MESIN RENDER FRAME IG STORY 9:16 (BERLAKU UNTUK STRIP, LIVE, MONTAGE)
+    // =========================================================================
+    function drawRoundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x, y, w, h, r);
+      } else {
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+    }
+
+    function drawSparkle(ctx, cx, cy, r, color, alpha = 0.85) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      const inner = r * 0.28;
+      for (let i = 0; i < 8; i++) {
+        const rad = i % 2 === 0 ? r : inner;
+        const angle = (i * Math.PI) / 4 - Math.PI / 2;
+        const px = cx + Math.cos(angle) * rad;
+        const py = cy + Math.sin(angle) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCoverFit(ctx, media, x, y, w, h) {
+      const mw = media.videoWidth || media.naturalWidth || media.width;
+      const mh = media.videoHeight || media.naturalHeight || media.height;
+      if (!mw || !mh) return;
+      const mr = mw / mh;
+      const r = w / h;
+      let sx = 0, sy = 0, sw = mw, sh = mh;
+      if (mr > r) {
+        sw = mh * r;
+        sx = (mw - sw) / 2;
+      } else {
+        sh = mw / r;
+        sy = (mh - sh) / 2;
+      }
+      ctx.drawImage(media, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    // Buat lapisan background statis 9:16 sekali saja agar render video 24fps super cepat & mulus!
+    function buildStoryBackdropCanvas(w, h, kind, theme) {
+      const bg = document.createElement("canvas");
+      bg.width = w;
+      bg.height = h;
+      const ctx = bg.getContext("2d");
+      const s = w / 1080;
+
+      // 1. Gradien vertikal utama sesuai tema
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, theme.bgTop);
+      grad.addColorStop(0.52, theme.bgMid);
+      grad.addColorStop(1, theme.bgBottom);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 2. Ambient radial glow atas & bawah
+      const topGlow = ctx.createRadialGradient(w * 0.5, h * 0.12, 10, w * 0.5, h * 0.12, w * 0.78);
+      topGlow.addColorStop(0, theme.glowTop);
+      topGlow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = topGlow;
+      ctx.fillRect(0, 0, w, h);
+
+      const botGlow = ctx.createRadialGradient(w * 0.5, h * 0.90, 10, w * 0.5, h * 0.90, w * 0.85);
+      botGlow.addColorStop(0, theme.glowBottom);
+      botGlow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = botGlow;
+      ctx.fillRect(0, 0, w, h);
+
+      // 3. Partikel salju & sparkle deterministik (stabil, tidak berkedip di video)
+      const sparkles = [
+        [0.10, 0.08, 12], [0.89, 0.09, 14], [0.14, 0.20, 8], [0.86, 0.22, 9],
+        [0.08, 0.45, 9], [0.92, 0.48, 11], [0.11, 0.76, 10], [0.89, 0.78, 13],
+        [0.18, 0.91, 9], [0.83, 0.92, 10], [0.50, 0.045, 10]
+      ];
+      sparkles.forEach(([rx, ry, rad]) => {
+        drawSparkle(ctx, w * rx, h * ry, rad * s, theme.accent, 0.65);
+      });
+
+      ctx.fillStyle = "rgba(255, 244, 224, 0.26)";
+      for (let i = 0; i < 36; i++) {
+        const px = ((i * 197 + 43) % 96 + 2) / 100 * w;
+        const py = ((i * 313 + 71) % 96 + 2) / 100 * h;
+        const pr = (2 + (i % 4) * 1.4) * s;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. Bingkai emas ganda (double foil hairline)
+      const m1 = 36 * s;
+      const m2 = 54 * s;
+      drawRoundRectPath(ctx, m1, m1, w - m1 * 2, h - m1 * 2, 34 * s);
+      ctx.strokeStyle = theme.borderOuter;
+      ctx.lineWidth = 3 * s;
+      ctx.stroke();
+
+      drawRoundRectPath(ctx, m2, m2, w - m2 * 2, h - m2 * 2, 24 * s);
+      ctx.strokeStyle = theme.borderInner;
+      ctx.lineWidth = 1.6 * s;
+      ctx.stroke();
+
+      // 4 sudut brass corner
+      const cLen = 36 * s;
+      const cm = 54 * s;
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = 4.2 * s;
+      ctx.lineCap = "round";
+      [
+        [[cm, cm + cLen], [cm, cm], [cm + cLen, cm]],
+        [[w - cm - cLen, cm], [w - cm, cm], [w - cm, cm + cLen]],
+        [[cm, h - cm - cLen], [cm, h - cm], [cm + cLen, h - cm]],
+        [[w - cm - cLen, h - cm], [w - cm, h - cm], [w - cm, h - cm - cLen]]
+      ].forEach(([p1, p2, p3]) => {
+        ctx.beginPath();
+        ctx.moveTo(p1[0], p1[1]);
+        ctx.lineTo(p2[0], p2[1]);
+        ctx.lineTo(p3[0], p3[1]);
+        ctx.stroke();
+      });
+
+      // 5. Header Atas: Badge + Logo Unwrapped PNG (identik untuk Strip, Live & Montage)
+      const badgeW = 630 * s;
+      const badgeH = 54 * s;
+      const badgeX = (w - badgeW) / 2;
+      const badgeY = 96 * s;
+
+      drawRoundRectPath(ctx, badgeX, badgeY, badgeW, badgeH, badgeH / 2);
+      ctx.fillStyle = theme.pillBg;
+      ctx.fill();
+      ctx.strokeStyle = theme.borderOuter;
+      ctx.lineWidth = 2 * s;
+      ctx.stroke();
+
+      ctx.fillStyle = theme.accent;
+      ctx.font = `700 ${21 * s}px 'Plus Jakarta Sans', sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("CHRISTMAS PHOTOBOOTH  •  @REMAJARAHA", w / 2, badgeY + badgeH / 2 + 1 * s);
+
+      const logoTopY = badgeY + badgeH + 24 * s;
+      if (appState.titleLogoImg && appState.titleLogoImg.width > 0) {
+        const maxLW = 620 * s;
+        const maxLH = 118 * s;
+        const ratio = Math.min(maxLW / appState.titleLogoImg.width, maxLH / appState.titleLogoImg.height);
+        const lw = appState.titleLogoImg.width * ratio;
+        const lh = appState.titleLogoImg.height * ratio;
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,0.45)";
+        ctx.shadowBlur = 18 * s;
+        ctx.drawImage(appState.titleLogoImg, (w - lw) / 2, logoTopY, lw, lh);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = theme.accent;
+        ctx.font = `italic 700 ${62 * s}px 'Cormorant Garamond', Georgia, serif`;
+        ctx.fillText("Unwrapped: The Gift of Jesus", w / 2, logoTopY + 56 * s);
+      }
+
+      // 6. Footer Bawah: Merry Christmas / Natal Komisi Remaja / @REMAJARAHA
+      const divY = 1644 * s;
+      const divGrad = ctx.createLinearGradient(w * 0.2, divY, w * 0.8, divY);
+      divGrad.addColorStop(0, "rgba(230,185,109,0)");
+      divGrad.addColorStop(0.5, theme.borderOuter);
+      divGrad.addColorStop(1, "rgba(230,185,109,0)");
+      ctx.strokeStyle = divGrad;
+      ctx.lineWidth = 2 * s;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.2, divY);
+      ctx.lineTo(w * 0.8, divY);
+      ctx.stroke();
+
+      ctx.fillStyle = theme.accent;
+      ctx.font = `italic 700 ${48 * s}px 'Cormorant Garamond', Georgia, serif`;
+      ctx.fillText("Merry Christmas", w / 2, divY + 56 * s);
+
+      ctx.fillStyle = theme.textMuted;
+      ctx.font = `700 ${22 * s}px 'Cinzel', serif`;
+      ctx.fillText("NATAL KOMISI REMAJA", w / 2, divY + 106 * s);
+
+      const tagW = 340 * s;
+      const tagH = 54 * s;
+      const tagX = (w - tagW) / 2;
+      const tagY = divY + 132 * s;
+      drawRoundRectPath(ctx, tagX, tagY, tagW, tagH, tagH / 2);
+      ctx.fillStyle = theme.pillBg;
+      ctx.fill();
+      ctx.strokeStyle = theme.borderOuter;
+      ctx.lineWidth = 2.2 * s;
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffe59c";
+      ctx.font = `800 ${24 * s}px 'Cinzel', serif`;
+      ctx.fillText("@REMAJARAHA", w / 2, tagY + tagH / 2 + 1 * s);
+
+      return bg;
+    }
+
+    function getStoryMediaRect(w, h, kind) {
+      const s = w / 1080;
+      const mw = 816 * s;
+      const stripH = mw * 1.5; // 1224 * s
+      const centerY = 332 * s + stripH / 2; // 944 * s
+
+      if (kind === "montage") {
+        // Rasio 3:2 utuh dengan lebar, padding, radius & titik tengah identik photostrip
+        const mh = mw * (2 / 3); // 544 * s
+        return { x: (w - mw) / 2, y: centerY - mh / 2, w: mw, h: mh, pad: 18 * s, radius: 28 * s };
+      }
+      // Photostrip & Live Photo (rasio 2:3)
+      return { x: (w - mw) / 2, y: 332 * s, w: mw, h: stripH, pad: 18 * s, radius: 28 * s };
+    }
+
+    function composeStoryFrame(ctx, backdropCanvas, mediaEl, w, h, kind, theme) {
+      const s = w / 1080;
+      ctx.drawImage(backdropCanvas, 0, 0, w, h);
+
+      const rect = getStoryMediaRect(w, h, kind);
+
+      // Bingkai kartu luar dengan bayangan
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.70)";
+      ctx.shadowBlur = 46 * s;
+      ctx.shadowOffsetY = 18 * s;
+      drawRoundRectPath(ctx, rect.x - rect.pad, rect.y - rect.pad, rect.w + rect.pad * 2, rect.h + rect.pad * 2, rect.radius);
+      ctx.fillStyle = theme.cardBg;
+      ctx.fill();
+      ctx.restore();
+
+      // Garis emas bingkai kartu
+      drawRoundRectPath(ctx, rect.x - rect.pad, rect.y - rect.pad, rect.w + rect.pad * 2, rect.h + rect.pad * 2, rect.radius);
+      ctx.strokeStyle = theme.borderOuter;
+      ctx.lineWidth = 3.2 * s;
+      ctx.stroke();
+
+      // Isi media (ter-clip membulat rapi)
+      ctx.save();
+      drawRoundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, rect.radius - 10 * s);
+      ctx.clip();
+      ctx.fillStyle = "#100405";
+      ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+      if (mediaEl) {
+        drawCoverFit(ctx, mediaEl, rect.x, rect.y, rect.w, rect.h);
+      }
+      ctx.restore();
+
+      // Overlay PNG kustom jika user mengisinya di STORY_THEMES[...].storyOverlay
+      if (appState.storyOverlayImg && appState.storyOverlayImg.width > 0) {
+        ctx.drawImage(appState.storyOverlayImg, 0, 0, w, h);
+      }
+    }
+
+    // Render Photostrip 9:16 HD (1080x1920) -> Blob JPEG berkualitas tinggi
+    async function generateStripStoryBlob() {
+      if (appState.cachedStripStoryBlob) return appState.cachedStripStoryBlob;
+      if (!appState.stripFile || !appState.stripFile.loadedImg) {
+        throw new Error("Photostrip belum siap dimuat.");
+      }
+      const w = 1080, h = 1920;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      const backdrop = buildStoryBackdropCanvas(w, h, "strip", ACTIVE_THEME);
+      composeStoryFrame(ctx, backdrop, appState.stripFile.loadedImg, w, h, "strip", ACTIVE_THEME);
+
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.94));
+      if (!blob) throw new Error("Browser memblokir ekspor canvas (CORS).");
+      appState.cachedStripStoryBlob = blob;
+      return blob;
+    }
+
+    function pickVideoMime() {
+      const candidates = [
+        { mime: "video/mp4;codecs=avc1.42E01E", ext: "mp4" },
+        { mime: "video/mp4;codecs=avc1", ext: "mp4" },
+        { mime: "video/mp4", ext: "mp4" },
+        { mime: "video/webm;codecs=vp9", ext: "webm" },
+        { mime: "video/webm", ext: "webm" }
+      ];
+      for (const c of candidates) {
+        if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(c.mime)) {
+          return c;
+        }
+      }
+      return { mime: "", ext: "mp4" };
+    }
+
+    // Render Video Story 9:16 (720x1280 @ 24fps) untuk Live Photo maupun Montage
+    async function generateVideoStoryBlob(kind, videoUrl, onProgress) {
+      if (kind === "live" && appState.cachedLiveStory) return appState.cachedLiveStory;
+      if (kind === "montage" && appState.cachedMontageStory) return appState.cachedMontageStory;
+      if (!videoUrl) throw new Error("Video belum tersedia.");
+
+      const w = 720, h = 1280, fps = 24;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      const backdrop = buildStoryBackdropCanvas(w, h, kind, ACTIVE_THEME);
+
+      // Fetch video sebagai blob dulu agar bebas masalah CORS & seek lebih responsif
+      onProgress(5, "Mengunduh video sumber...");
+      let sourceUrl = videoUrl;
+      let tempObjUrl = "";
+      try {
+        const res = await fetch(videoUrl, { mode: "cors" });
+        if (res.ok) {
+          const vBlob = await res.blob();
+          tempObjUrl = URL.createObjectURL(vBlob);
+          sourceUrl = tempObjUrl;
+        }
+      } catch (e) {}
+
+      const vid = document.createElement("video");
+      vid.src = sourceUrl;
+      vid.crossOrigin = "anonymous";
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.preload = "auto";
+
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve(), 5000);
+        vid.onloadeddata = () => { clearTimeout(timer); resolve(); };
+        vid.onerror = () => { clearTimeout(timer); reject(new Error("Gagal memuat video sumber.")); };
+        vid.load();
+      });
+
+      const rawDuration = (Number.isFinite(vid.duration) && vid.duration > 0.5) ? vid.duration : (kind === "montage" ? 9.6 : 5.0);
+      const targetMs = Math.min(15000, Math.max(2500, Math.round(rawDuration * 1000)));
+
+      try { vid.currentTime = 0; } catch (e) {}
+      await new Promise((r) => setTimeout(r, 120));
+
+      composeStoryFrame(ctx, backdrop, vid, w, h, kind, ACTIVE_THEME);
+
+      const stream = canvas.captureStream(fps);
+      const picked = pickVideoMime();
+      const recOpts = picked.mime
+        ? { mimeType: picked.mime, videoBitsPerSecond: 3200000 }
+        : { videoBitsPerSecond: 3200000 };
+      const recorder = new MediaRecorder(stream, recOpts);
+      const chunks = [];
+      recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+      let active = true;
+      const startAt = performance.now();
+      let lastDrawAt = 0;
+      const intervalMs = 1000 / fps;
+
+      function loop() {
+        if (!active) return;
+        const now = performance.now();
+        const elapsed = now - startAt;
+        const pct = Math.min(98, Math.round(10 + (elapsed / targetMs) * 88));
+        onProgress(pct, `Merender Frame Story 9:16...`);
+
+        if (elapsed >= targetMs + 120 || vid.ended) {
+          active = false;
+          try { if (recorder.state !== "inactive") recorder.stop(); } catch (e) {}
+          return;
+        }
+        if (!lastDrawAt || now - lastDrawAt >= intervalMs - 1) {
+          lastDrawAt = now;
+          composeStoryFrame(ctx, backdrop, vid, w, h, kind, ACTIVE_THEME);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      const result = await new Promise((resolve, reject) => {
+        recorder.onstop = () => {
+          active = false;
+          vid.pause();
+          if (tempObjUrl) URL.revokeObjectURL(tempObjUrl);
+          if (chunks.length === 0) return reject(new Error("Hasil render video Story kosong."));
+          const mimeOut = picked.ext === "mp4" ? "video/mp4" : "video/webm";
+          resolve({ blob: new Blob(chunks, { type: mimeOut }), ext: picked.ext });
+        };
+        recorder.onerror = (e) => {
+          active = false;
+          vid.pause();
+          if (tempObjUrl) URL.revokeObjectURL(tempObjUrl);
+          reject(e.error || new Error("Gagal merekam video Story 9:16."));
+        };
+
+        vid.play().catch(() => {});
+        recorder.start();
+        requestAnimationFrame(loop);
+      });
+
+      onProgress(100, "Selesai!");
+      if (kind === "live") appState.cachedLiveStory = result;
+      if (kind === "montage") appState.cachedMontageStory = result;
+      return result;
+    }
+
+    // =========================================================================
+    // 6. HELPER SHARE KE IG STORY (WEB SHARE API) & DOWNLOAD
+    // =========================================================================
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    async function shareOrDownloadFile(blob, filename, titleText, preferShare = true) {
+      const file = new File([blob], filename, { type: blob.type || "application/octet-stream" });
+      if (preferShare && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: titleText,
+            text: "Christmas Photobooth @remajaraha — Unwrapped: The Gift of Jesus"
+          });
+          showToast("Siap di-post! Jangan lupa tag @remajaraha");
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      triggerBlobDownload(blob, filename);
+      showToast("Tersimpan! Buka Instagram Story lalu pilih dari Galeri");
+    }
+
+    async function fetchRemoteBlob(urls) {
+      let lastErr = null;
+      for (const u of urls) {
+        if (!u) continue;
+        if (u.startsWith("data:") || u.startsWith("blob:")) {
+          try {
+            const resp = await fetch(u);
+            if (resp.ok) return await resp.blob();
+          } catch (e) { lastErr = e; }
+          continue;
+        }
+        try {
+          const resp = await fetch(u, { mode: "cors" });
+          if (resp.ok) return await resp.blob();
+          lastErr = new Error(`HTTP ${resp.status} saat mengakses ${u}`);
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      if (lastErr) throw lastErr;
+      return null;
+    }
+
+    async function downloadRemoteFile(urls, fallbackUrl, filename) {
+      try {
+        const blob = await fetchRemoteBlob(urls);
+        if (blob) {
+          triggerBlobDownload(blob, filename);
+          showToast(`Mengunduh ${filename}...`);
+          return;
+        }
+      } catch (e) {
+        console.warn("Fetch langsung gagal, memakai fallback link:", e);
+      }
+      if (fallbackUrl) {
+        window.open(fallbackUrl, "_blank", "noopener");
+        showToast("Membuka tautan unduhan...");
+      } else {
+        const msg = `Tidak ada tautan unduhan yang bisa dipakai untuk ${filename}.`;
+        showToast(msg);
+        window.__showScriptErrorAlert("Gagal Mengunduh File", msg, `Filename: ${filename}`);
+      }
+    }
+
+    // =========================================================================
+    // 7. FETCHING DATA DARI GOOGLE DRIVE (GAS) + SUPABASE STORAGE
+    // =========================================================================
+    async function fetchDriveFiles() {
+      if (!SESSION_ID) return [];
+      const queryVariants = [
+        `${GAS_WEBAPP_URL}?sessionId=${encodeURIComponent(SESSION_ID)}`,
+        `${GAS_WEBAPP_URL}?id=${encodeURIComponent(SESSION_ID)}`
+      ];
+      const errs = [];
+      let anyValidJson = false;
+      for (const url of queryVariants) {
+        try {
+          const res = await fetch(url, { method: "GET" });
+          if (!res.ok) {
+            errs.push(`HTTP ${res.status} (${url})`);
+            continue;
+          }
+          const json = await res.json();
+          anyValidJson = true;
+          if (json && json.error) {
+            errs.push(`GAS Error: ${json.error}`);
+            continue;
+          }
+          const parsed = parseGasPayload(json);
+          if (parsed.length > 0) return parsed;
+        } catch (e) {
+          errs.push(`${e && e.message ? e.message : String(e)} (${url})`);
+        }
+      }
+      if (!anyValidJson && errs.length > 0) {
+        window.__showScriptErrorAlert(
+          "Gagal Mengambil Data Google Drive (GAS)",
+          "Request ke Google Apps Script gagal atau format respon bukan JSON yang valid.",
+          errs.join("\n"),
+          { dedupeKey: "gas-fetch-error" }
+        );
+      } else if (errs.length > 0 && errs.some((x) => x.startsWith("GAS Error:"))) {
+        window.__showScriptErrorAlert(
+          "Error dari Google Apps Script",
+          errs.find((x) => x.startsWith("GAS Error:")),
+          errs.join("\n"),
+          { dedupeKey: "gas-payload-error" }
+        );
+      }
+      return [];
+    }
+
+    async function fetchSupabaseVideos() {
+      if (!SESSION_ID || !supabaseClient) return {};
+      const found = { liveUrl: "", liveExt: "mp4", montageUrl: "", montageExt: "mp4" };
+      let listFatalErr = "";
+
+      // 1. Coba list folder sesi di Supabase bucket "sessions"
+      try {
+        const { data, error } = await supabaseClient.storage.from(SUPABASE_BUCKET).list(SESSION_ID, { limit: 20 });
+        if (error) {
+          listFatalErr = error.message || JSON.stringify(error);
+        } else if (Array.isArray(data) && data.length > 0) {
+          for (const f of data) {
+            const lower = (f.name || "").toLowerCase();
+            const pub = supabaseClient.storage.from(SUPABASE_BUCKET).getPublicUrl(`${SESSION_ID}/${f.name}`).data.publicUrl;
+            if (lower.startsWith("live.")) {
+              found.liveUrl = pub;
+              found.liveExt = lower.endsWith(".webm") ? "webm" : "mp4";
+            } else if (lower.startsWith("montage.")) {
+              found.montageUrl = pub;
+              found.montageExt = lower.endsWith(".webm") ? "webm" : "mp4";
+            }
+          }
+          if (found.liveUrl && found.montageUrl) return found;
+        }
+      } catch (e) {
+        listFatalErr = e && e.message ? e.message : String(e);
+      }
+
+      // 2. Fallback probe HEAD langsung bila list() dibatasi policy
+      const probeErrs = [];
+      const probe = async (base) => {
+        for (const ext of ["mp4", "webm"]) {
+          const pub = supabaseClient.storage.from(SUPABASE_BUCKET).getPublicUrl(`${SESSION_ID}/${base}.${ext}`).data.publicUrl;
+          try {
+            const r = await fetch(pub, { method: "HEAD" });
+            if (r.ok) return { url: pub, ext };
+            if (r.status >= 500 || r.status === 401 || r.status === 403) {
+              probeErrs.push(`HTTP ${r.status} (${base}.${ext})`);
+            }
+          } catch (e) {
+            probeErrs.push(`${e && e.message ? e.message : String(e)} (${base}.${ext})`);
+          }
+        }
+        return null;
+      };
+
+      if (!found.liveUrl) {
+        const lv = await probe("live");
+        if (lv) { found.liveUrl = lv.url; found.liveExt = lv.ext; }
+      }
+      if (!found.montageUrl) {
+        const mt = await probe("montage");
+        if (mt) { found.montageUrl = mt.url; found.montageExt = mt.ext; }
+      }
+
+      if (!found.liveUrl && !found.montageUrl && (probeErrs.length > 0 || /unauthorized|jwt|api key|fetch/i.test(listFatalErr))) {
+        window.__showScriptErrorAlert(
+          "Gagal Mengakses Video Supabase",
+          listFatalErr || "Terjadi kendala saat memeriksa video Live Photo / Montage di Supabase Storage.",
+          probeErrs.join("\n") || listFatalErr,
+          { dedupeKey: "supa-fetch-error" }
+        );
+      }
+      return found;
+    }
+
+    async function renderStripPreviewUI() {
+      if (!appState.stripFile) return;
+
+      // Muat gambar strip dengan prioritas CORS-safe agar bisa dirender ke frame IG Story 9:16
+      let loaded = await loadImageFromCandidates(appState.stripFile.viewUrls, true);
+      if (!loaded) {
+        loaded = await loadImageFromCandidates(appState.stripFile.viewUrls, false);
+      }
+      if (!loaded) {
+        window.__showScriptErrorAlert(
+          "Gagal Memuat Gambar Photostrip",
+          "Tautan photostrip ditemukan, tetapi browser gagal memuat gambarnya.",
+          "URL dicoba:\n" + (appState.stripFile.viewUrls || []).join("\n"),
+          { dedupeKey: "strip-load-error" }
+        );
+        return;
+      }
+
+      appState.stripFile.loadedImg = loaded.img;
+      appState.stripFile.displayUrl = loaded.url;
+      appState.cachedStripStoryBlob = null;
+
+      document.getElementById("strip-loading").classList.add("hidden");
+      document.getElementById("strip-raw-img").src = loaded.url;
+
+      const previewCanvas = document.getElementById("strip-story-preview-canvas");
+      const pctx = previewCanvas.getContext("2d");
+      const backdrop = buildStoryBackdropCanvas(previewCanvas.width, previewCanvas.height, "strip", ACTIVE_THEME);
+      composeStoryFrame(pctx, backdrop, loaded.img, previewCanvas.width, previewCanvas.height, "strip", ACTIVE_THEME);
+
+      updateStripModeUI();
+      document.getElementById("btn-share-strip-story").disabled = false;
+      document.getElementById("btn-download-strip-active").disabled = false;
+    }
+
+    function renderVideoPanelsUI() {
+      if (appState.liveUrl) {
+        const vStory = document.getElementById("live-video-story");
+        const vRaw = document.getElementById("live-video-raw");
+        if (vStory.src !== appState.liveUrl) {
+          vStory.src = appState.liveUrl;
+          vRaw.src = appState.liveUrl;
+        }
+        document.getElementById("live-loading").classList.add("hidden");
+        updateLiveModeUI();
+        document.getElementById("btn-share-live-story").disabled = false;
+        document.getElementById("btn-download-live-active").disabled = false;
+      }
+
+      if (appState.montageUrl) {
+        const mStory = document.getElementById("montage-video-story");
+        const mRaw = document.getElementById("montage-video-raw");
+        if (mStory.src !== appState.montageUrl) {
+          mStory.src = appState.montageUrl;
+          mRaw.src = appState.montageUrl;
+        }
+        document.getElementById("montage-loading").classList.add("hidden");
+        updateMontageModeUI();
+        document.getElementById("btn-share-montage-story").disabled = false;
+        document.getElementById("btn-download-montage-active").disabled = false;
+      }
+    }
+
+    function renderPhotosGridUI() {
+      const grid = document.getElementById("photos-grid");
+      grid.innerHTML = "";
+      for (let i = 1; i <= 4; i++) {
+        const item = appState.photoFiles.find((p) => p.index === i);
+        const card = document.createElement("div");
+        card.className = "rounded-2xl bg-[#140506]/75 border border-[#d9a85b]/25 p-2 flex flex-col gap-2";
+
+        if (item) {
+          card.innerHTML = `
+            <button type="button" class="photo-zoom-btn relative w-full aspect-[3/2] rounded-xl overflow-hidden bg-black group">
+              <img src="${item.displayUrl}" alt="Foto ${i}" class="w-full h-full object-cover group-hover:scale-[1.03] transition" />
+              <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-black/65 border border-[#e6b96d]/45 text-[9px] font-bold text-[#fae3ba]">Pose 0${i}</span>
+            </button>
+            <button type="button" class="photo-dl-btn w-full py-2 rounded-xl btn-velvet-ghost text-[11px] font-bold">
+              Unduh Foto ${i}
+            </button>
+          `;
+          card.querySelector(".photo-zoom-btn").onclick = () => openPhotoModal(item);
+          card.querySelector(".photo-dl-btn").onclick = () => {
+            downloadRemoteFile(item.viewUrls, item.downloadUrl, `${SESSION_ID || "photobooth"}-photo${i}.png`);
+          };
+        } else {
+          card.innerHTML = `
+            <div class="w-full aspect-[3/2] rounded-xl bg-black/40 border border-[#d9a85b]/15 flex flex-col items-center justify-center gap-2 text-center p-2">
+              <div class="w-5 h-5 border-2 border-[#d9a85b] border-t-transparent rounded-full animate-spin"></div>
+              <span class="text-[10px] text-[#e2c299]/70">Pose 0${i} menyusul...</span>
+            </div>
+            <div class="h-8 rounded-xl bg-white/5"></div>
+          `;
+        }
+        grid.appendChild(card);
+      }
+    }
+
+    function updateSyncStatusUI() {
+      const stripReady = Boolean(appState.stripFile);
+      const liveReady = Boolean(appState.liveUrl);
+      const montageReady = Boolean(appState.montageUrl);
+      const photoCount = appState.photoFiles.length;
+      const totalReady = (stripReady ? 1 : 0) + (liveReady ? 1 : 0) + (montageReady ? 1 : 0) + photoCount;
+
+      const dot = document.getElementById("sync-dot");
+      const txt = document.getElementById("sync-status-text");
+
+      if (appState.demoMode) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
+        txt.textContent = "Mode Preview Demo aktif — Frame IG Story 9:16 siap dicoba!";
+        return;
+      }
+
+      if (totalReady >= 7) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
+        txt.textContent = "Semua 7 file HD siap diunduh & di-post ke IG Story!";
+        if (appState.pollTimer) {
+          clearInterval(appState.pollTimer);
+          appState.pollTimer = null;
+        }
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0";
+        txt.textContent = `Tersedia ${totalReady}/7 file • Strip ${stripReady ? "✓" : "…"} • Live ${liveReady ? "✓" : "…"} • Montage ${montageReady ? "✓" : "…"} • Foto ${photoCount}/4`;
+      }
+    }
+
+    async function syncAllFiles() {
+      if (!SESSION_ID || appState.demoMode) return;
+      const [driveFiles, supaVideos] = await Promise.all([
+        fetchDriveFiles(),
+        fetchSupabaseVideos()
+      ]);
+
+      // Pisahkan strip.png dan photo1..4.png
+      const stripFound = driveFiles.find((f) => f.name.toLowerCase().includes("strip"));
+      if (stripFound && (!appState.stripFile || !appState.stripFile.loadedImg)) {
+        appState.stripFile = stripFound;
+        await renderStripPreviewUI();
+      }
+
+      for (let i = 1; i <= 4; i++) {
+        const pf = driveFiles.find((f) => f.name.toLowerCase().includes(`photo${i}`));
+        if (pf && !appState.photoFiles.some((x) => x.index === i)) {
+          appState.photoFiles.push({ ...pf, index: i });
+        }
+      }
+      renderPhotosGridUI();
+
+      if (supaVideos.liveUrl && !appState.liveUrl) {
+        appState.liveUrl = supaVideos.liveUrl;
+        appState.liveExt = supaVideos.liveExt;
+      }
+      if (supaVideos.montageUrl && !appState.montageUrl) {
+        appState.montageUrl = supaVideos.montageUrl;
+        appState.montageExt = supaVideos.montageExt;
+      }
+      renderVideoPanelsUI();
+      updateSyncStatusUI();
+    }
+
+    // =========================================================================
+    // 8. TAB, MODE PREVIEW, MODAL & MODE DEMO
+    // =========================================================================
+    function setActiveTab(tab) {
+      appState.activeTab = tab;
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      ["strip", "live", "montage", "photos"].forEach((t) => {
+        const panel = document.getElementById(`panel-${t}`);
+        if (t === tab) {
+          panel.classList.remove("hidden");
+          panel.classList.add("flex");
+        } else {
+          panel.classList.add("hidden");
+          panel.classList.remove("flex");
+        }
+      });
+    }
+
+    function syncDownloadButtonStyle(btnId, labelId, isStory, rawLabel) {
+      const btn = document.getElementById(btnId);
+      const lbl = document.getElementById(labelId);
+      if (lbl) lbl.textContent = isStory ? "Unduh Story" : rawLabel;
+      if (btn) {
+        btn.classList.toggle("btn-velvet-pine", isStory);
+        btn.classList.toggle("btn-velvet-ghost", !isStory);
+      }
+    }
+
+    function updateStripModeUI() {
+      const isStory = appState.stripMode === "story";
+      const hasStrip = Boolean(appState.stripFile && appState.stripFile.loadedImg);
+      document.getElementById("btn-strip-mode-raw").classList.toggle("active", !isStory);
+      document.getElementById("btn-strip-mode-story").classList.toggle("active", isStory);
+      syncDownloadButtonStyle("btn-download-strip-active", "btn-download-strip-active-label", isStory, "Unduh Strip Asli");
+
+      const loadBox = document.getElementById("strip-loading");
+      if (loadBox && !hasStrip) {
+        loadBox.classList.toggle("aspect-[9/16]", isStory);
+        loadBox.classList.toggle("max-w-[310px]", isStory);
+        loadBox.classList.toggle("aspect-[2/3]", !isStory);
+        loadBox.classList.toggle("max-w-[290px]", !isStory);
+      }
+      if (!hasStrip) return;
+      document.getElementById("strip-raw-preview-wrap").classList.toggle("hidden", isStory);
+      document.getElementById("strip-story-preview-wrap").classList.toggle("hidden", !isStory);
+    }
+
+    function updateLiveModeUI() {
+      const isStory = appState.liveMode === "story";
+      const hasLive = Boolean(appState.liveUrl);
+      document.getElementById("btn-live-mode-raw").classList.toggle("active", !isStory);
+      document.getElementById("btn-live-mode-story").classList.toggle("active", isStory);
+      syncDownloadButtonStyle("btn-download-live-active", "btn-download-live-active-label", isStory, "Unduh Live Asli");
+
+      const loadBox = document.getElementById("live-loading");
+      if (loadBox && !hasLive) {
+        loadBox.classList.toggle("aspect-[9/16]", isStory);
+        loadBox.classList.toggle("max-w-[310px]", isStory);
+        loadBox.classList.toggle("aspect-[2/3]", !isStory);
+        loadBox.classList.toggle("max-w-[290px]", !isStory);
+      }
+      if (!hasLive) return;
+      document.getElementById("live-raw-wrap").classList.toggle("hidden", isStory);
+      document.getElementById("live-story-stage").classList.toggle("hidden", !isStory);
+    }
+
+    function updateMontageModeUI() {
+      const isStory = appState.montageMode === "story";
+      const hasMontage = Boolean(appState.montageUrl);
+      document.getElementById("btn-montage-mode-raw").classList.toggle("active", !isStory);
+      document.getElementById("btn-montage-mode-story").classList.toggle("active", isStory);
+      syncDownloadButtonStyle("btn-download-montage-active", "btn-download-montage-active-label", isStory, "Unduh Montage Asli");
+
+      const loadBox = document.getElementById("montage-loading");
+      if (loadBox && !hasMontage) {
+        loadBox.classList.toggle("aspect-[9/16]", isStory);
+        loadBox.classList.toggle("max-w-[310px]", isStory);
+        loadBox.classList.toggle("aspect-[3/2]", !isStory);
+      }
+      if (!hasMontage) return;
+      document.getElementById("montage-raw-wrap").classList.toggle("hidden", isStory);
+      document.getElementById("montage-story-stage").classList.toggle("hidden", !isStory);
+    }
+
+    function openPhotoModal(item) {
+      appState.modalPhoto = item;
+      document.getElementById("photo-modal-img").src = item.displayUrl;
+      document.getElementById("photo-modal").classList.remove("hidden");
+    }
+
+    function activateDemoPreview() {
+      appState.demoMode = true;
+      document.getElementById("no-session-banner").classList.add("hidden");
+      document.getElementById("main-gallery-card").classList.remove("hidden");
+      document.getElementById("session-id-pill").textContent = "DEMO-PREVIEW";
+
+      // Buat contoh strip 2:3 sintetis agar user bisa langsung uji ekspor Story 9:16
+      const c = document.createElement("canvas");
+      c.width = 720;
+      c.height = 1080;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#4b1212";
+      ctx.fillRect(0, 0, 720, 1080);
+      ctx.strokeStyle = "#d9a85b";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, 710, 1070);
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 2; col++) {
+          const x = col === 0 ? 30 : 390;
+          const y = 118 + row * 214;
+          const g = ctx.createLinearGradient(x, y, x + 300, y + 200);
+          g.addColorStop(0, "#7f2c1f");
+          g.addColorStop(1, "#2a0e0e");
+          ctx.fillStyle = g;
+          ctx.fillRect(x, y, 300, 200);
+          ctx.fillStyle = "#fae3ba";
+          ctx.font = "700 22px Cinzel, serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`POSE 0${row + 1}`, x + 150, y + 108);
+        }
+      }
+      ctx.fillStyle = "#f7dc9c";
+      ctx.font = "700 20px Cinzel, serif";
+      ctx.textAlign = "center";
+      ctx.fillText("CHRISTMAS PHOTOBOOTH", 180, 1032);
+      ctx.fillText("CHRISTMAS PHOTOBOOTH", 540, 1032);
+
+      const dataUrl = c.toDataURL("image/png");
+      appState.stripFile = {
+        name: "strip.png",
+        fileId: "",
+        viewUrls: [dataUrl],
+        downloadUrl: dataUrl,
+        loadedImg: null,
+        displayUrl: dataUrl
+      };
+      renderStripPreviewUI();
+      updateSyncStatusUI();
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.onclick = () => setActiveTab(btn.dataset.tab);
+    });
+
+    document.getElementById("btn-strip-mode-story").onclick = () => { appState.stripMode = "story"; updateStripModeUI(); };
+    document.getElementById("btn-strip-mode-raw").onclick = () => { appState.stripMode = "raw"; updateStripModeUI(); };
+    document.getElementById("btn-live-mode-story").onclick = () => { appState.liveMode = "story"; updateLiveModeUI(); };
+    document.getElementById("btn-live-mode-raw").onclick = () => { appState.liveMode = "raw"; updateLiveModeUI(); };
+    document.getElementById("btn-montage-mode-story").onclick = () => { appState.montageMode = "story"; updateMontageModeUI(); };
+    document.getElementById("btn-montage-mode-raw").onclick = () => { appState.montageMode = "raw"; updateMontageModeUI(); };
+
+    // Ambil Blob Photostrip asli (dataUrl / fetch CORS / canvas fallback) untuk share langsung
+    async function getRawStripBlob() {
+      if (!appState.stripFile) throw new Error("Photostrip belum tersedia.");
+      const urls = appState.stripFile.viewUrls || [];
+      try {
+        const fetched = await fetchRemoteBlob(urls);
+        if (fetched) return fetched;
+      } catch (e) {}
+      if (appState.stripFile.loadedImg) {
+        const img = appState.stripFile.loadedImg;
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth || img.width;
+        c.height = img.naturalHeight || img.height;
+        c.getContext("2d").drawImage(img, 0, 0);
+        const blob = await new Promise((resolve) => c.toBlob(resolve, "image/png"));
+        if (blob) return blob;
+      }
+      throw new Error("Browser memblokir pengambilan file strip asli (CORS).");
+    }
+
+    // Share & Download Photostrip (menyesuaikan mode aktif: Strip Asli vs Dengan Frame)
+    async function handleStripStoryAction(preferShare) {
+      const btnShare = document.getElementById("btn-share-strip-story");
+      const btnDl = document.getElementById("btn-download-strip-active");
+      const lbl = document.getElementById("btn-share-strip-story-label");
+      const oldText = lbl.textContent;
+      btnShare.disabled = true;
+      btnDl.disabled = true;
+      lbl.textContent = "Menyiapkan Frame Story 9:16...";
+      try {
+        const blob = await generateStripStoryBlob();
+        await shareOrDownloadFile(blob, `${SESSION_ID || "photobooth"}-story-9x16.jpg`, "Christmas Photobooth Story", preferShare);
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        showToast("Gagal membuat frame 9:16: " + msg);
+        window.__showScriptErrorAlert("Gagal Membuat Frame Photostrip 9:16", msg, err && err.stack ? err.stack : "");
+      } finally {
+        btnShare.disabled = false;
+        btnDl.disabled = false;
+        lbl.textContent = oldText;
+      }
+    }
+
+    async function handleStripRawShareAction() {
+      if (!appState.stripFile) return;
+      const btnShare = document.getElementById("btn-share-strip-story");
+      const btnDl = document.getElementById("btn-download-strip-active");
+      const lbl = document.getElementById("btn-share-strip-story-label");
+      const oldText = lbl.textContent;
+      btnShare.disabled = true;
+      btnDl.disabled = true;
+      lbl.textContent = "Menyiapkan Strip Asli...";
+      try {
+        const blob = await getRawStripBlob();
+        const ext = blob.type === "image/jpeg" ? "jpg" : "png";
+        await shareOrDownloadFile(blob, `${SESSION_ID || "photobooth"}-strip.${ext}`, "Christmas Photobooth", true);
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        if (appState.stripFile.downloadUrl) {
+          window.open(appState.stripFile.downloadUrl, "_blank", "noopener");
+          showToast("Membuka tautan unduhan strip asli...");
+        } else {
+          showToast("Gagal menyiapkan strip asli: " + msg);
+          window.__showScriptErrorAlert("Gagal Membagikan Strip Asli", msg, err && err.stack ? err.stack : "");
+        }
+      } finally {
+        btnShare.disabled = false;
+        btnDl.disabled = false;
+        lbl.textContent = oldText;
+      }
+    }
+
+    document.getElementById("btn-share-strip-story").onclick = () => {
+      if (appState.stripMode === "story") handleStripStoryAction(true);
+      else handleStripRawShareAction();
+    };
+    document.getElementById("btn-download-strip-active").onclick = () => {
+      if (!appState.stripFile) return;
+      if (appState.stripMode === "story") {
+        handleStripStoryAction(false);
+      } else {
+        downloadRemoteFile(appState.stripFile.viewUrls, appState.stripFile.downloadUrl, `${SESSION_ID || "photobooth"}-strip.png`);
+      }
+    };
+
+    // Share & Download Video (menyesuaikan mode aktif: Video Asli vs Dengan Frame)
+    async function handleVideoStoryAction(kind, preferShare) {
+      if (appState.isRenderingVideo) {
+        showToast("Tunggu render video selesai dulu ya...");
+        return;
+      }
+      const videoUrl = kind === "live" ? appState.liveUrl : appState.montageUrl;
+      if (!videoUrl) return;
+
+      const box = document.getElementById(`${kind}-render-progress-box`);
+      const bar = document.getElementById(`${kind}-render-bar`);
+      const pctEl = document.getElementById(`${kind}-render-pct`);
+      const lblEl = document.getElementById(`${kind}-render-label`);
+      const btnShare = document.getElementById(`btn-share-${kind}-story`);
+      const btnDl = document.getElementById(`btn-download-${kind}-active`);
+
+      appState.isRenderingVideo = true;
+      btnShare.disabled = true;
+      btnDl.disabled = true;
+      box.classList.remove("hidden");
+      bar.style.width = "4%";
+      pctEl.textContent = "4%";
+
+      try {
+        const res = await generateVideoStoryBlob(kind, videoUrl, (pct, label) => {
+          bar.style.width = pct + "%";
+          pctEl.textContent = pct + "%";
+          if (label) lblEl.textContent = label;
+        });
+        const fname = `${SESSION_ID || "photobooth"}-${kind}-story-9x16.${res.ext}`;
+        await shareOrDownloadFile(res.blob, fname, `Christmas Photobooth ${kind === "live" ? "Live Photo" : "Montage"}`, preferShare);
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        showToast("Gagal merender video Story 9:16: " + msg);
+        window.__showScriptErrorAlert(
+          `Gagal Merender Video Story ${kind === "live" ? "Live Photo" : "Montage"}`,
+          msg,
+          err && err.stack ? err.stack : ""
+        );
+      } finally {
+        appState.isRenderingVideo = false;
+        btnShare.disabled = false;
+        btnDl.disabled = false;
+        setTimeout(() => box.classList.add("hidden"), 900);
+      }
+    }
+
+    async function handleVideoRawShareAction(kind) {
+      const videoUrl = kind === "live" ? appState.liveUrl : appState.montageUrl;
+      const ext = kind === "live" ? appState.liveExt : appState.montageExt;
+      if (!videoUrl) return;
+      const btnShare = document.getElementById(`btn-share-${kind}-story`);
+      const btnDl = document.getElementById(`btn-download-${kind}-active`);
+      const lbl = document.getElementById(`btn-share-${kind}-story-label`);
+      const oldText = lbl.textContent;
+      btnShare.disabled = true;
+      btnDl.disabled = true;
+      lbl.textContent = "Menyiapkan Video Asli...";
+      try {
+        const blob = await fetchRemoteBlob([videoUrl]);
+        if (!blob) throw new Error("Video asli tidak bisa diambil.");
+        const fname = `${SESSION_ID || "photobooth"}-${kind}.${ext}`;
+        await shareOrDownloadFile(blob, fname, `Christmas Photobooth ${kind === "live" ? "Live Photo" : "Montage"}`, true);
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        window.open(videoUrl, "_blank", "noopener");
+        showToast("Membuka video asli untuk disimpan...");
+        window.__showScriptErrorAlert(
+          `Kendala Share Video ${kind === "live" ? "Live Photo" : "Montage"}`,
+          "Video asli tidak bisa dibagikan langsung, dibuka lewat tautan cadangan.",
+          msg,
+          { dedupeKey: `raw-share-${kind}` }
+        );
+      } finally {
+        btnShare.disabled = false;
+        btnDl.disabled = false;
+        lbl.textContent = oldText;
+      }
+    }
+
+    document.getElementById("btn-share-live-story").onclick = () => {
+      if (appState.liveMode === "story") handleVideoStoryAction("live", true);
+      else handleVideoRawShareAction("live");
+    };
+    document.getElementById("btn-download-live-active").onclick = () => {
+      if (!appState.liveUrl) return;
+      if (appState.liveMode === "story") {
+        handleVideoStoryAction("live", false);
+      } else {
+        downloadRemoteFile([appState.liveUrl], appState.liveUrl, `${SESSION_ID || "photobooth"}-live.${appState.liveExt}`);
+      }
+    };
+
+    document.getElementById("btn-share-montage-story").onclick = () => {
+      if (appState.montageMode === "story") handleVideoStoryAction("montage", true);
+      else handleVideoRawShareAction("montage");
+    };
+    document.getElementById("btn-download-montage-active").onclick = () => {
+      if (!appState.montageUrl) return;
+      if (appState.montageMode === "story") {
+        handleVideoStoryAction("montage", false);
+      } else {
+        downloadRemoteFile([appState.montageUrl], appState.montageUrl, `${SESSION_ID || "photobooth"}-montage.${appState.montageExt}`);
+      }
+    };
+
+    document.getElementById("btn-refresh-files").onclick = async () => {
+      showToast("Memeriksa file terbaru...");
+      await syncAllFiles();
+    };
+
+    document.getElementById("btn-copy-ig").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText("@remajaraha");
+        showToast("@remajaraha tersalin! Tinggal paste di IG Story");
+      } catch (e) {
+        showToast("Tag @remajaraha di Instagram Story-mu ya!");
+      }
+    };
+
+    document.getElementById("btn-modal-close").onclick = () => {
+      document.getElementById("photo-modal").classList.add("hidden");
+    };
+    document.getElementById("photo-modal").onclick = (e) => {
+      if (e.target.id === "photo-modal") document.getElementById("photo-modal").classList.add("hidden");
+    };
+    document.getElementById("btn-modal-download").onclick = () => {
+      if (!appState.modalPhoto) return;
+      downloadRemoteFile(
+        appState.modalPhoto.viewUrls,
+        appState.modalPhoto.downloadUrl,
+        `${SESSION_ID || "photobooth"}-photo${appState.modalPhoto.index}.png`
+      );
+    };
+
+    document.getElementById("btn-try-demo").onclick = () => activateDemoPreview();
+
+    // =========================================================================
+    // 10. INISIALISASI AWAL
+    // =========================================================================
+    async function initApp() {
+      applyThemeToStoryStages();
+      updateStripModeUI();
+      updateLiveModeUI();
+      updateMontageModeUI();
+      renderPhotosGridUI();
+
+      // Pantau error pemutaran elemen video
+      const mediaErrMap = {
+        1: "MEDIA_ERR_ABORTED (pemuatan dibatalkan)",
+        2: "MEDIA_ERR_NETWORK (gangguan jaringan)",
+        3: "MEDIA_ERR_DECODE (format/codec video gagal didekode)",
+        4: "MEDIA_ERR_SRC_NOT_SUPPORTED (sumber/format video tidak didukung)"
+      };
+      ["live-video-raw", "live-video-story", "montage-video-raw", "montage-video-story"].forEach((vidId) => {
+        const vEl = document.getElementById(vidId);
+        if (!vEl) return;
+        vEl.addEventListener("error", () => {
+          if (!vEl.getAttribute("src")) return;
+          const code = vEl.error ? vEl.error.code : 0;
+          window.__showScriptErrorAlert(
+            `Gagal Memutar Video (${vidId})`,
+            mediaErrMap[code] || "Video tidak dapat diputar oleh browser.",
+            `URL: ${vEl.getAttribute("src")}`,
+            { dedupeKey: `video-err-${vidId}` }
+          );
+        });
+      });
+
+      // Preload logo judul PNG & overlay story opsional agar langsung siap saat render canvas
+      const [logoImg, overlayImg] = await Promise.all([
+        loadImageSafe(TITLE_LOGO_SRC, true),
+        ACTIVE_THEME.storyOverlay ? loadImageSafe(ACTIVE_THEME.storyOverlay, true) : Promise.resolve(null)
+      ]);
+      appState.titleLogoImg = logoImg;
+      appState.storyOverlayImg = overlayImg;
+      renderStoryStageBackdrops();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          renderStoryStageBackdrops();
+          if (appState.stripFile && appState.stripFile.loadedImg) {
+            const previewCanvas = document.getElementById("strip-story-preview-canvas");
+            const pctx = previewCanvas.getContext("2d");
+            const backdrop = buildStoryBackdropCanvas(previewCanvas.width, previewCanvas.height, "strip", ACTIVE_THEME);
+            composeStoryFrame(pctx, backdrop, appState.stripFile.loadedImg, previewCanvas.width, previewCanvas.height, "strip", ACTIVE_THEME);
+          }
+        });
+      }
+
+      if (!SESSION_ID) {
+        document.getElementById("session-id-pill").textContent = "MENUNGGU QR";
+        document.getElementById("sync-status-bar").classList.add("hidden");
+        document.getElementById("main-gallery-card").classList.add("hidden");
+        document.getElementById("no-session-banner").classList.remove("hidden");
+        return;
+      }
+
+      document.getElementById("session-id-pill").textContent = SESSION_ID;
+      await syncAllFiles();
+
+      // Auto-polling tiap 4 detik (maks 35x / ~2.3 menit) sampai seluruh 7 file siap
+      appState.pollTimer = setInterval(async () => {
+        appState.pollCount++;
+        if (appState.pollCount >= 35) {
+          clearInterval(appState.pollTimer);
+          appState.pollTimer = null;
+          return;
+        }
+        await syncAllFiles();
+      }, 4000);
+    }
+
+    initApp().catch((err) => {
+      window.__showScriptErrorAlert(
+        "Gagal Menginisialisasi Halaman Hasil",
+        err && err.message ? err.message : String(err),
+        err && err.stack ? err.stack : ""
+      );
+    });
+  </script>
+</body>
+</html>
