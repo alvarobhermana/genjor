@@ -3040,22 +3040,6 @@
       }
     }
     
-const videoHost = document.createElement("div");
-   videoHost.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0.001;pointer-events:none;";
-   videos.forEach((v) => {
-     if (v) {
-       v.muted = true;
-       v.loop = true;
-       v.playsInline = true;
-       videoHost.appendChild(v);
-     }
-   });
-   document.body.appendChild(videoHost);
-
-   function cleanup() {
-     cleanupLoadedVideos(videos, objectUrls);
-     if (videoHost.parentNode) videoHost.parentNode.removeChild(videoHost);
-   }
     function loadClipVideos(clipsArr) {
       const objectUrls = [];
       const promise = Promise.all(clipsArr.map((blob) => new Promise((res) => {
@@ -3308,6 +3292,23 @@ async function buildMontageFullscreenVideo(coverObj, rawCanvasesArr, clipsArr, f
       const showDefaultBadges = !montageOverlayImg || c.montageShowBadge === true;
       const { videos, objectUrls } = await loadClipVideos(clipsArr);
 
+      const videoHost = document.createElement("div");
+      videoHost.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0.001;pointer-events:none;";
+      videos.forEach((v) => {
+        if (v) {
+          v.muted = true;
+          v.loop = false;
+          v.playsInline = true;
+          videoHost.appendChild(v);
+        }
+      });
+      document.body.appendChild(videoHost);
+
+      function cleanup() {
+        cleanupLoadedVideos(videos, objectUrls);
+        if (videoHost.parentNode) videoHost.parentNode.removeChild(videoHost);
+      }
+
       function getTargetStart(v) {
         return (v && Number.isFinite(v.duration) && v.duration > 2.6)
           ? Math.max(0, v.duration - 2.45)
@@ -3542,12 +3543,12 @@ const frameIntervalMs = Math.round(1000 / MONTAGE_FPS);
            recorder.stop();
          } else {
            stream.getTracks().forEach((t) => t.stop());
-           cleanupLoadedVideos(videos, objectUrls);
+           cleanup();
            reject(new Error("Recorder Montase tidak dalam status recording."));
          }
        } catch (e) {
          stream.getTracks().forEach((t) => t.stop());
-         cleanupLoadedVideos(videos, objectUrls);
+         cleanup();
          reject(e);
        }
      }
@@ -3611,7 +3612,7 @@ const frameIntervalMs = Math.round(1000 / MONTAGE_FPS);
        active = false;
        clearInterval(timerId);
        stream.getTracks().forEach((t) => t.stop());
-       cleanupLoadedVideos(videos, objectUrls);
+       cleanup();
        if (chunks.length === 0) return reject(new Error("Video Montase gagal direkam."));
        const actualMime = (recorder.mimeType || picked.mime || (picked.ext === "mp4" ? "video/mp4" : "video/webm")).split(";")[0];
        const actualExt = actualMime.includes("mp4") ? "mp4" : "webm";
@@ -3622,7 +3623,7 @@ const frameIntervalMs = Math.round(1000 / MONTAGE_FPS);
        active = false;
        clearInterval(timerId);
        stream.getTracks().forEach((t) => t.stop());
-       cleanupLoadedVideos(videos, objectUrls);
+       cleanup();
        reject(e.error || new Error("Gagal merekam Montase Fullscreen."));
      };
 
